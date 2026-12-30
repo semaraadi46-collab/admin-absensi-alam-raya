@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/png" href="/images/icon-192.png">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan Survey Client - CV Alam Raya</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        body { background-color: #E6EDF4; background-image: radial-gradient(at 0% 0%, rgba(13,148,136,0.08) 0px, transparent 50%), radial-gradient(at 100% 100%, rgba(15,23,42,0.08) 0px, transparent 50%); background-attachment: fixed; }
+        .card-3d { background:#fff; border:1px solid #94a3b8; box-shadow:0 10px 25px -3px rgba(15,23,42,0.15), 0 4px 6px -4px rgba(15,23,42,0.1); }
+        .stat-click { cursor:pointer; transition:transform .15s ease, box-shadow .15s ease; }
+        .stat-click:hover { transform:translateY(-2px); box-shadow:0 16px 30px -8px rgba(15,23,42,0.25); }
+        .input-3d { background:#f8fafc; border:1px solid #64748b; box-shadow:inset 0 2px 4px rgba(0,0,0,0.06); transition:all .2s ease; }
+        .input-3d:focus { background:#fff; border-color:#0D9488; box-shadow:0 0 0 3px rgba(13,148,136,0.25); }
+        .btn-3d { transition:all .2s ease; box-shadow:0 4px 10px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.4); }
+        .btn-3d:hover { transform:translateY(-2px); }
+        .nav-item.active { background-color:#4C9A2A; color:#fff; border-left:4px solid #A7E08A; }
+        aside { transition: transform .25s ease; }
+        .ml-64 { transition: margin-left .25s ease; }
+        body.sidebar-hidden aside { transform: translateX(-100%); }
+        body.sidebar-hidden .ml-64 { margin-left: 0 !important; }
+        .thumb { width:100%; height:130px; object-fit:cover; border-radius:12px; border:1px solid #cbd5e1; cursor:pointer; transition:transform .15s; }
+        .thumb:hover { transform:scale(1.03); }
+    </style>
+    <meta name="theme-color" content="#ffffff" />
+</head>
+<body class="min-h-screen font-sans text-slate-800 flex antialiased relative overflow-x-hidden" onload="initClock()">
+
+    <aside class="w-64 bg-[#1E3A5F] border-r border-[#2B4C7A] text-slate-300 flex flex-col fixed inset-y-0 z-20 shadow-2xl">
+        <div class="px-6 py-5 border-b border-[#2B4C7A]/80 flex flex-col items-center text-center space-y-2.5">
+            <div class="w-14 h-14 bg-white rounded-xl p-2 shadow-md flex items-center justify-center ring-1 ring-white/20">
+                <img src="images/logo.png" alt="Logo CV Alam Raya" class="w-full h-full object-contain">
+            </div>
+            <div>
+                <h1 class="text-sm font-extrabold text-white tracking-wide">CV. Alam Raya</h1>
+                <p class="text-[10px] text-slate-300/80 font-semibold tracking-widest uppercase mt-0.5">Admin Portal</p>
+            </div>
+        </div>
+        <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto text-xs font-semibold">
+            <a href="index.html" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-[#2B4C7A] hover:text-white transition"><i class="fas fa-chart-pie w-4 text-center"></i> Dashboard Overview</a>
+            <a href="absensi.html" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-[#2B4C7A] hover:text-white transition"><i class="fas fa-user-check w-4 text-center"></i> Absensi Karyawan</a>
+            <a href="tugas.html" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-[#2B4C7A] hover:text-white transition"><i class="fas fa-tasks w-4 text-center"></i> Manajemen Tugas</a>
+            <a href="pelanggan.html" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-[#2B4C7A] hover:text-white transition"><i class="fas fa-users w-4 text-center"></i> Data Pelanggan</a>
+            <a href="reaktor.html" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-[#2B4C7A] hover:text-white transition"><i class="fas fa-atom w-4 text-center"></i> Monitoring Reaktor</a>
+            <a href="maintenance.html" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-[#2B4C7A] hover:text-white transition"><i class="fas fa-clipboard-check w-4 text-center"></i> Laporan Maintenance</a>
+            <a href="survey.html" class="nav-item active flex items-center gap-3 px-4 py-3 rounded-xl transition"><i class="fas fa-clipboard-list w-4 text-center"></i> Survey Client</a>
+            <a href="laporan.html" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-[#2B4C7A] hover:text-white transition"><i class="fas fa-file-alt w-4 text-center"></i> Rekapitulasi Laporan</a>
+        </nav>
+    </aside>
+
+    <div class="flex-1 ml-64 min-h-screen flex flex-col relative z-10 min-w-0">
+        <header class="bg-white/95 backdrop-blur-md border-b border-slate-300 px-8 py-4 flex flex-col md:flex-row justify-between items-center gap-4 sticky top-0 z-30 shadow-md">
+            <div class="flex items-center gap-3.5 w-full md:w-auto">
+                <button id="sidebarToggle" type="button" onclick="toggleSidebar()" title="Buka / Tutup Menu" class="w-10 h-10 shrink-0 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 flex items-center justify-center transition"><i class="fas fa-bars"></i></button>
+                <div>
+                    <h2 class="text-base font-extrabold tracking-tight text-slate-900">Laporan Survey Client</h2>
+                    <p class="text-xs text-slate-500 font-medium">Data Survei Lapangan, Kondisi Grease Trap, STP, No. HP PIC & Dokumentasi Foto</p>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2.5 w-full md:w-auto flex-wrap">
+                <div class="hidden sm:flex items-center gap-2.5 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl">
+                    <div class="w-6 h-6 rounded-lg bg-[#1E3A5F] text-white flex items-center justify-center shadow-sm"><i class="fas fa-clock text-[9px]"></i></div>
+                    <div class="text-left">
+                        <div id="liveClock" class="text-[11px] font-black text-slate-900 tracking-wider font-mono">00:00:00 WITA</div>
+                        <div id="liveDate" class="text-[9px] text-slate-500 font-semibold uppercase">Memuat tanggal...</div>
+                    </div>
+                </div>
+                <button type="button" onclick="this.querySelector('i').classList.add('fa-spin'); location.reload();" class="h-9 px-3.5 shrink-0 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-bold flex items-center gap-2 transition"><i class="fas fa-sync-alt"></i> Muat Ulang</button>
+                <div class="h-6 w-px bg-slate-200 hidden sm:block mx-0.5"></div>
+                <button onclick="openLogoutModal()" class="h-9 bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-600 border border-slate-200 hover:border-rose-200 text-xs font-bold px-3.5 rounded-xl flex items-center gap-2 transition shrink-0"><i class="fas fa-sign-out-alt"></i> Keluar</button>
+            </div>
+        </header>
+
+        <main class="flex-1 p-6 md:p-8 w-full mx-auto space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div onclick="openStat('lokasi')" class="card-3d stat-click rounded-2xl p-4 border-l-8 border-teal-600">
+                    <div class="flex justify-between items-start"><p class="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">Total Lokasi Disurvei</p><span class="text-[10px] text-teal-800 font-bold bg-teal-100 px-2 py-0.5 rounded-lg border border-teal-300"><i class="fas fa-search text-[9px]"></i> Detail</span></div>
+                    <p id="statTotal" class="text-3xl font-black text-slate-900 mt-1">0</p>
+                </div>
+                <div onclick="openStat('foto')" class="card-3d stat-click rounded-2xl p-4 border-l-8 border-sky-500">
+                    <div class="flex justify-between items-start"><p class="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">Total Dokumentasi Foto</p><span class="text-[10px] text-sky-800 font-bold bg-sky-100 px-2 py-0.5 rounded-lg border border-sky-300"><i class="fas fa-search text-[9px]"></i> Detail</span></div>
+                    <p id="statFoto" class="text-3xl font-black text-slate-900 mt-1">0</p>
+                </div>
+                <div onclick="openStat('surveyor')" class="card-3d stat-click rounded-2xl p-4 border-l-8 border-emerald-500">
+                    <div class="flex justify-between items-start"><p class="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">Surveyor Aktif</p><span class="text-[10px] text-emerald-800 font-bold bg-emerald-100 px-2 py-0.5 rounded-lg border border-emerald-300"><i class="fas fa-search text-[9px]"></i> Detail</span></div>
+                    <p id="statWorker" class="text-3xl font-black text-emerald-700 mt-1">0</p>
+                </div>
+            </div>
+
+            <div class="card-3d p-6 rounded-3xl space-y-4">
+                <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-widest flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-teal-600"></span> Filter Data Survey</h3>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Bulan Kunjungan</label>
+                        <input type="month" id="fMonth" onchange="render()" class="w-full px-3.5 py-2.5 rounded-xl input-3d text-xs font-semibold outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Surveyor / Karyawan</label>
+                        <select id="fWorker" onchange="render()" class="w-full px-3.5 py-2.5 rounded-xl input-3d text-xs font-semibold outline-none"><option value="ALL">-- Semua Karyawan --</option></select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 uppercase mb-1">Cari Client / Lokasi / No. HP</label>
+                        <datalist id="listSurveyClient"></datalist><input type="text" id="fSearch" list="listSurveyClient" autocomplete="off" oninput="render()" onchange="render()" placeholder="Ketik atau pilih nama client..." class="w-full px-3.5 py-2.5 rounded-xl input-3d text-xs font-semibold outline-none">
+                    </div>
+                    <button type="button" onclick="resetFilter()" class="bg-slate-700 hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl text-xs btn-3d flex items-center justify-center gap-1.5"><i class="fas fa-rotate-left"></i> Tampilkan Semua</button>
+                </div>
+            </div>
+
+            <div id="surveyTableWrap" class="card-3d rounded-3xl overflow-hidden bg-white">
+                <div class="p-8 text-center text-slate-400 text-sm">Memuat data survey client...</div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL DETAIL STATISTIK -->
+    <div id="statModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm hidden p-4">
+        <div class="bg-white rounded-3xl w-full max-w-2xl shadow-2xl border border-slate-300 max-h-[85vh] flex flex-col">
+            <div class="flex justify-between items-center px-6 pt-5 pb-3 border-b border-slate-200">
+                <h3 id="statTitle" class="text-sm font-extrabold text-slate-900 uppercase tracking-widest">Detail</h3>
+                <button type="button" onclick="closeStat()" class="w-8 h-8 bg-slate-100 hover:bg-red-100 text-slate-600 hover:text-red-600 rounded-full font-bold flex items-center justify-center transition">&times;</button>
+            </div>
+            <div id="statBody" class="p-5 overflow-y-auto space-y-2"></div>
+            <div class="px-6 py-4 text-end border-t border-slate-200"><button type="button" onclick="closeStat()" class="bg-teal-700 hover:bg-teal-800 text-white font-bold px-5 py-2.5 rounded-xl text-xs">Tutup</button></div>
+        </div>
+    </div>
+
+    <!-- MODAL PILIHAN MODE CETAK PDF -->
+    <div id="printChoiceModal" class="fixed inset-0 z-[55] flex items-center justify-center bg-slate-950/65 backdrop-blur-sm hidden p-4">
+        <div class="bg-white border border-slate-300 rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center text-lg"><i class="fas fa-file-pdf"></i></div>
+                    <div>
+                        <h4 class="text-sm font-black text-slate-900 uppercase tracking-wide">Pilih Format Cetak PDF</h4>
+                        <p id="pcClientName" class="text-xs text-slate-500 font-semibold">-</p>
+                    </div>
+                </div>
+                <button onclick="closePrintChoice()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold">&times;</button>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">Silakan pilih apakah PDF akan dicetak dalam bentuk <b>Form Isian Saja</b> (1 halaman ringkas) atau <b>Lengkap dengan Lampiran Foto</b> dokumentasi lapangan:</p>
+            <div class="space-y-2.5 pt-1">
+                <button type="button" onclick="confirmPrintPdf(false)" class="w-full bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold py-3 px-4 rounded-2xl btn-3d flex items-center justify-between">
+                    <span class="flex items-center gap-2.5"><i class="fas fa-file-lines text-teal-300 text-sm"></i><span>Cetak Form Saja (Tanpa Foto)</span></span>
+                    <span class="text-[10px] bg-white/15 px-2 py-0.5 rounded-lg">1 Halaman</span>
+                </button>
+                <button type="button" onclick="confirmPrintPdf(true)" class="w-full bg-red-600 hover:bg-red-700 text-white text-xs font-bold py-3 px-4 rounded-2xl btn-3d flex items-center justify-between">
+                    <span class="flex items-center gap-2.5"><i class="fas fa-images text-amber-200 text-sm"></i><span>Cetak Form + Lampiran Foto</span></span>
+                    <span id="pcFotoBadge" class="text-[10px] bg-white/20 px-2 py-0.5 rounded-lg">0 Foto</span>
+                </button>
+            </div>
+            <button type="button" onclick="closePrintChoice()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold py-2.5 rounded-xl">Batal</button>
+        </div>
+    </div>
+
+    <!-- MODAL DETAIL SURVEY -->
+    <div id="detailModal" class="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/70 backdrop-blur-sm hidden p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl w-full max-w-4xl my-6 shadow-2xl border border-slate-300 overflow-hidden">
+            <div class="bg-gradient-to-r from-[#1E3A5F] to-[#2B4C7A] text-white px-6 py-4 flex items-center justify-between">
+                <div>
+                    <p class="text-[10px] font-bold tracking-widest text-teal-200">FORM SURVEY CLIENT &bull; CV. ALAM RAYA</p>
+                    <h3 id="dTitle" class="text-lg font-black">-</h3>
+                </div>
+                <button onclick="closeDetail()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/30 font-bold"><i class="fas fa-times"></i></button>
+            </div>
+            <div id="dBody" class="p-6 space-y-5 text-sm"></div>
+            <div class="px-6 pb-6 flex flex-wrap items-center gap-3 justify-between border-t border-slate-200 pt-4">
+                <button type="button" onclick="deleteSurveyCurrent()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-2"><i class="fas fa-trash"></i> Hapus Data</button>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button type="button" onclick="closeDetail()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-4 py-2.5 rounded-xl">Tutup</button>
+                    <button type="button" onclick="askPrintPdf(current)" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl btn-3d flex items-center gap-2"><i class="fas fa-file-pdf"></i> Cetak PDF</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- LIGHTBOX FOTO -->
+    <div id="lightbox" class="fixed inset-0 z-[60] bg-black/90 hidden flex-col items-center justify-center p-4" onclick="closeLb()">
+        <div class="absolute top-4 left-0 right-0 flex items-center justify-between px-6 text-white" onclick="event.stopPropagation()">
+            <span id="lbCap" class="text-sm font-bold"></span>
+            <div class="flex items-center gap-3">
+                <a id="lbDl" download="foto_survey.jpg" class="bg-white/15 hover:bg-white/30 text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-2"><i class="fas fa-download"></i> Unduh Foto</a>
+                <button onclick="closeLb()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/30 font-bold">&times;</button>
+            </div>
+        </div>
+        <button onclick="event.stopPropagation(); stepLb(-1)" class="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/15 hover:bg-white/30 text-white text-xl"><i class="fas fa-chevron-left"></i></button>
+        <img id="lbImg" src="" class="max-h-[80vh] max-w-[90vw] rounded-xl shadow-2xl object-contain" onclick="event.stopPropagation()">
+        <button onclick="event.stopPropagation(); stepLb(1)" class="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/15 hover:bg-white/30 text-white text-xl"><i class="fas fa-chevron-right"></i></button>
+    </div>
+
+    <!-- MODAL INFO -->
+    <div id="infoModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm hidden p-4">
+        <div class="bg-white border border-slate-300 rounded-3xl p-6 max-w-md w-full text-center shadow-2xl space-y-4">
+            <div class="w-16 h-16 bg-white rounded-2xl p-2 mx-auto shadow-lg flex items-center justify-center border border-slate-300"><img src="images/logo.png" alt="Logo" class="w-full h-full object-contain"></div>
+            <div class="space-y-1"><h4 id="modalTitle" class="text-sm font-bold text-slate-900 uppercase tracking-widest">Informasi</h4><p id="modalMessage" class="text-xs text-slate-600 leading-relaxed px-2"></p></div>
+            <button onclick="document.getElementById('infoModal').classList.add('hidden')" class="w-full bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold py-3 rounded-xl">OK, Mengerti</button>
+        </div>
+    </div>
+
+    <!-- MODAL KONFIRMASI HAPUS -->
+    <div id="deleteConfirmModal" class="fixed inset-0 z-[55] flex items-center justify-center bg-slate-950/60 backdrop-blur-sm hidden p-4">
+        <div class="bg-white border border-slate-300 rounded-3xl p-6 max-w-md w-full text-center shadow-2xl space-y-4">
+            <div class="w-16 h-16 bg-white rounded-2xl p-2 mx-auto shadow-lg flex items-center justify-center border border-slate-300"><img src="images/logo.png" alt="Logo" class="w-full h-full object-contain"></div>
+            <div class="space-y-1">
+                <h4 class="text-sm font-bold text-slate-900 uppercase tracking-widest">KONFIRMASI HAPUS DATA</h4>
+                <p id="deleteConfirmMessage" class="text-xs text-slate-600 leading-relaxed px-2">Apakah Anda yakin ingin menghapus data survey ini secara permanen?</p>
+            </div>
+            <div class="grid grid-cols-2 gap-3 pt-2">
+                <button type="button" onclick="closeDeleteConfirm()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold py-3 rounded-xl transition">Batal</button>
+                <button type="button" id="btnConfirmDelete" onclick="executeDeleteSurvey()" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold py-3 rounded-xl btn-3d transition">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL KELUAR -->
+    <div id="logoutModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm hidden p-4">
+        <div class="bg-white border border-slate-300 rounded-3xl p-6 max-w-md w-full text-center shadow-2xl space-y-4">
+            <div class="w-16 h-16 bg-white rounded-2xl p-2 mx-auto shadow-lg flex items-center justify-center border border-slate-300"><img src="images/logo.png" alt="Logo" class="w-full h-full object-contain"></div>
+            <div class="space-y-1"><h4 class="text-sm font-bold text-slate-900 uppercase tracking-widest">KONFIRMASI KELUAR</h4><p class="text-xs text-slate-600 px-2">Apakah Anda yakin ingin keluar dari Dashboard Admin CV Alam Raya?</p></div>
+            <div class="grid grid-cols-2 gap-3 pt-2">
+                <button onclick="document.getElementById('logoutModal').classList.add('hidden')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold py-3 rounded-xl">Batal</button>
+                <button onclick="auth.signOut().then(function(){window.location.href='login.html';})" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold py-3 rounded-xl">Ya, Keluar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ADMIN_UIDS = ['ov9QwV9IXOZ2CU43yvs2nxteEDg2'];
+        const firebaseConfig = { apiKey: "AIzaSyBpyTKH-_nw1cJx7gcurtCJ0KYc9FSMFxE", authDomain: "absensi-alam-raya-app.firebaseapp.com", projectId: "absensi-alam-raya-app", storageBucket: "absensi-alam-raya-app.firebasestorage.app", messagingSenderId: "392216559030", appId: "1:392216559030:web:6a085971e0b56783601517" };
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        let unsub = null, rows = [], shown = [], current = null, printTarget = null, lbList = [], lbIdx = 0;
+
+        (function () {
+            var b = document.body;
+            function apply(h) { b.classList.toggle('sidebar-hidden', h); }
+            var saved = null;
+            try { saved = localStorage.getItem('sidebarHidden'); } catch (e) {}
+            apply(saved === null ? window.innerWidth < 1024 : saved === '1');
+            window.toggleSidebar = function () {
+                var h = !b.classList.contains('sidebar-hidden');
+                apply(h);
+                try { localStorage.setItem('sidebarHidden', h ? '1' : '0'); } catch (e) {}
+            };
+        })();
+
+        auth.onAuthStateChanged(function (u) {
+            if (!u) { window.location.href = 'login.html'; return; }
+            if (ADMIN_UIDS.indexOf(u.uid) === -1) { auth.signOut().then(function () { window.location.href = 'login.html'; }); return; }
+            startListener();
+        });
+
+        function initClock() { updClock(); setInterval(updClock, 1000); }
+        function updClock() {
+            var n = new Date(), p = function (x) { return String(x).padStart(2, '0'); };
+            document.getElementById('liveClock').innerText = p(n.getHours()) + ':' + p(n.getMinutes()) + ':' + p(n.getSeconds()) + ' WITA';
+            document.getElementById('liveDate').innerText = n.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+        }
+        function openLogoutModal() { document.getElementById('logoutModal').classList.remove('hidden'); }
+        function notify(t, m) { document.getElementById('modalTitle').innerText = t; document.getElementById('modalMessage').innerText = m; document.getElementById('infoModal').classList.remove('hidden'); }
+        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+        function jpg(b) { return !b ? '' : (String(b).indexOf('data:') === 0 ? b : 'data:image/jpeg;base64,' + b); }
+        function fotoArr(r) { return Array.isArray(r && r.foto_list) ? r.foto_list : []; }
+
+        function startListener() {
+            if (unsub) unsub();
+            unsub = db.collection('survey_client').orderBy('timestamp', 'desc').limit(150).onSnapshot(function (snap) {
+                rows = snap.docs.map(function (d) { var x = d.data(); x.id = d.id; return x; });
+                var ws = {}, locs = {};
+                rows.forEach(function (r) {
+                    if (r.nama_karyawan) ws[r.nama_karyawan] = 1;
+                    if (r.lokasi_kunjungan) locs[String(r.lokasi_kunjungan).trim()] = 1;
+                });
+                var dl = document.getElementById('listSurveyClient');
+                if (dl) dl.innerHTML = Object.keys(locs).sort().map(function (n) { return '<option value="' + esc(n) + '">'; }).join('');
+                var sel = document.getElementById('fWorker'), cur = sel.value;
+                sel.innerHTML = '<option value="ALL">-- Semua Karyawan --</option>' + Object.keys(ws).sort().map(function (n) {
+                    return '<option value="' + esc(n) + '"' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>';
+                }).join('');
+                render();
+            }, function (e) {
+                document.getElementById('surveyTableWrap').innerHTML = '<div class="p-8 text-center text-red-600 font-semibold text-sm">Gagal memuat data survey: ' + esc(e.message) + '</div>';
+            });
+        }
+
+        function resetFilter() {
+            document.getElementById('fMonth').value = '';
+            document.getElementById('fWorker').value = 'ALL';
+            document.getElementById('fSearch').value = '';
+            render();
+        }
+
+        function render() {
+            var m = document.getElementById('fMonth').value;
+            var w = document.getElementById('fWorker').value;
+            var q = document.getElementById('fSearch').value.trim().toLowerCase();
+
+            shown = rows.filter(function (r) {
+                if (m && String(r.tanggal_kunjungan || '').slice(0, 7) !== m) return false;
+                if (w !== 'ALL' && (r.nama_karyawan || '') !== w) return false;
+                if (q) {
+                    var hay = [r.lokasi_kunjungan, r.no_hp, r.nama_karyawan, r.permasalahan_umum, r.permintaan].join(' ').toLowerCase();
+                    if (hay.indexOf(q) === -1) return false;
+                }
+                return true;
+            });
+
+            var totFoto = 0, workerSet = {};
+            shown.forEach(function (r) {
+                totFoto += fotoArr(r).length;
+                if (r.nama_karyawan) workerSet[r.nama_karyawan] = 1;
+            });
+            document.getElementById('statTotal').innerText = shown.length;
+            document.getElementById('statFoto').innerText = totFoto;
+            document.getElementById('statWorker').innerText = Object.keys(workerSet).length;
+
+            var wrap = document.getElementById('surveyTableWrap');
+            if (!shown.length) {
+                wrap.innerHTML = '<div class="p-10 text-center text-slate-400 text-sm font-medium">Belum ada data Survey Client pada filter ini.</div>';
+                return;
+            }
+
+            var html = '<div class="overflow-x-auto"><table class="w-full text-left border-collapse">' +
+                '<thead><tr class="bg-slate-100 border-b border-slate-300 text-[11px] font-extrabold text-slate-600 uppercase tracking-wider">' +
+                '<th class="py-3.5 px-4">No</th>' +
+                '<th class="py-3.5 px-4">Tanggal & Waktu</th>' +
+                '<th class="py-3.5 px-4">Client / Lokasi</th>' +
+                '<th class="py-3.5 px-4">No. HP PIC</th>' +
+                '<th class="py-3.5 px-4">Surveyor</th>' +
+                '<th class="py-3.5 px-4 text-center">Foto</th>' +
+                '<th class="py-3.5 px-4 text-right">Aksi</th>' +
+                '</tr></thead><tbody class="divide-y divide-slate-200 text-xs">';
+
+            shown.forEach(function (r, idx) {
+                var nFoto = fotoArr(r).length;
+                html += '<tr class="hover:bg-slate-50 transition">' +
+                    '<td class="py-3.5 px-4 font-bold text-slate-500">' + (idx + 1) + '</td>' +
+                    '<td class="py-3.5 px-4 whitespace-nowrap"><div class="font-bold text-slate-900">' + esc(r.tanggal_kunjungan || '-') + '</div><div class="text-[11px] text-slate-500 font-mono">' + esc(r.waktu_kunjungan || '-') + '</div></td>' +
+                    '<td class="py-3.5 px-4"><div class="font-extrabold text-slate-900">' + esc(r.lokasi_kunjungan || '-') + '</div><div class="text-[11px] text-slate-500 line-clamp-1">' + esc(r.permasalahan_umum || '-') + '</div></td>' +
+                    '<td class="py-3.5 px-4 font-mono font-bold text-teal-800 whitespace-nowrap">' + esc(r.no_hp || '-') + '</td>' +
+                    '<td class="py-3.5 px-4 font-semibold text-slate-700">' + esc(r.nama_karyawan || '-') + '</td>' +
+                    '<td class="py-3.5 px-4 text-center"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 border border-sky-300"><i class="far fa-image me-1"></i>' + nFoto + '</span></td>' +
+                    '<td class="py-3.5 px-4 text-right whitespace-nowrap space-x-1.5">' +
+                    '<button type="button" onclick="openDetail(' + idx + ')" class="bg-teal-700 hover:bg-teal-800 text-white px-3 py-1.5 rounded-xl text-[11px] font-bold shadow"><i class="fas fa-eye me-1"></i> Detail</button>' +
+                    '<button type="button" onclick="askPrintPdf(shown[' + idx + '])" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-xl text-[11px] font-bold shadow"><i class="fas fa-file-pdf me-1"></i> PDF</button>' +
+                    '</td></tr>';
+            });
+
+            html += '</tbody></table></div>';
+            wrap.innerHTML = html;
+        }
+
+        function openStatPhoto(rowIdx, fotoIdx) {
+            current = shown[rowIdx];
+            if (!current) return;
+            openLb(fotoIdx);
+        }
+
+        function openStat(kind) {
+            var titles = {
+                lokasi: 'Rincian Lokasi Disurvei',
+                foto: 'Galeri Dokumentasi Foto Survey',
+                surveyor: 'Daftar Surveyor Aktif'
+            };
+            document.getElementById('statTitle').innerText = titles[kind] || 'Detail';
+            var body = document.getElementById('statBody');
+
+            if (kind === 'surveyor') {
+                var map = {};
+                shown.forEach(function (r) {
+                    var nama = (r.nama_karyawan || '-').trim() || '-';
+                    if (!map[nama]) map[nama] = { nama: nama, lokasi: 0, foto: 0 };
+                    map[nama].lokasi += 1;
+                    map[nama].foto += fotoArr(r).length;
+                });
+                var listWorker = Object.keys(map).sort().map(function (k) { return map[k]; });
+                body.innerHTML = !listWorker.length
+                    ? '<p class="text-center text-slate-400 py-6 text-sm">Tidak ada data surveyor.</p>'
+                    : listWorker.map(function (w) {
+                        return '<div class="flex flex-wrap items-center gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-3">' +
+                            '<div class="w-9 h-9 rounded-xl bg-emerald-600 text-white font-black text-sm flex items-center justify-center">' + esc(w.nama.charAt(0).toUpperCase()) + '</div>' +
+                            '<div class="flex-1 min-w-[140px]"><p class="font-bold text-slate-900 text-sm">' + esc(w.nama) + '</p><p class="text-[11px] text-slate-500">' + w.lokasi + ' lokasi disurvei &bull; ' + w.foto + ' foto</p></div>' +
+                            '<button type="button" onclick="filterBySurveyor(\'' + esc(w.nama).replace(/'/g, "\\'") + '\')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold"><i class="fas fa-filter me-1"></i> Filter</button>' +
+                            '</div>';
+                    }).join('');
+            } else if (kind === 'foto') {
+                var fotoRows = [];
+                shown.forEach(function (r, i) {
+                    if (fotoArr(r).length > 0) fotoRows.push(i);
+                });
+                body.innerHTML = !fotoRows.length
+                    ? '<p class="text-center text-slate-400 py-6 text-sm">Belum ada dokumentasi foto.</p>'
+                    : fotoRows.map(function (i) {
+                        var r = shown[i], fotos = fotoArr(r);
+                        var grid = '<div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mt-2.5">' +
+                            fotos.map(function (f, fi) {
+                                var src = jpg(f.foto_base64 || f.img || '');
+                                return '<div class="bg-white border border-slate-200 rounded-xl p-1.5 space-y-1">' +
+                                    '<img src="' + src + '" onclick="openStatPhoto(' + i + ',' + fi + ')" class="w-full h-24 object-cover rounded-lg cursor-pointer hover:opacity-90 transition">' +
+                                    '<div class="text-[10px] font-bold text-slate-700 truncate">Foto #' + (fi + 1) + (f.waktu ? ' &bull; ' + esc(f.waktu) : '') + '</div>' +
+                                    (f.gps ? '<div class="text-[9px] font-mono text-slate-500 truncate">GPS: ' + esc(f.gps) + '</div>' : '') +
+                                    '</div>';
+                            }).join('') +
+                            '</div>';
+                        return '<div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-1">' +
+                            '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                            '<div><p class="font-bold text-slate-900 text-sm">' + esc(r.lokasi_kunjungan || '-') + '</p><p class="text-[11px] text-slate-500">' + esc(r.nama_karyawan || '-') + ' &bull; ' + esc(r.tanggal_kunjungan || '-') + ' (' + esc(r.waktu_kunjungan || '-') + ')</p></div>' +
+                            '<button type="button" onclick="closeStat(); openDetail(' + i + ')" class="bg-teal-700 hover:bg-teal-800 text-white px-3 py-1.5 rounded-xl text-xs font-bold"><i class="fas fa-eye me-1"></i> Form Lengkap</button>' +
+                            '</div>' +
+                            (r.keterangan_foto ? '<p class="text-[11px] text-slate-700 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5"><b>Keterangan:</b> ' + esc(r.keterangan_foto) + '</p>' : '') +
+                            grid +
+                            '</div>';
+                    }).join('');
+            } else {
+                body.innerHTML = !shown.length
+                    ? '<p class="text-center text-slate-400 py-6 text-sm">Tidak ada data lokasi survei.</p>'
+                    : shown.map(function (r, i) {
+                        var nFoto = fotoArr(r).length;
+                        var masalah = String(r.permasalahan_umum || '').trim();
+                        return '<div class="flex flex-wrap items-center gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-3">' +
+                            '<div class="flex-1 min-w-[160px]"><p class="font-bold text-slate-900 text-sm">' + esc(r.lokasi_kunjungan || '-') + '</p><p class="text-[11px] text-slate-500">' + esc(r.nama_karyawan || '-') + ' &bull; ' + esc(r.tanggal_kunjungan || '-') + ' (' + esc(r.waktu_kunjungan || '-') + ') &bull; HP: ' + esc(r.no_hp || '-') + '</p>' +
+                            (masalah ? '<p class="text-[11px] text-slate-600 mt-0.5 line-clamp-1">Masalah: ' + esc(masalah) + '</p>' : '') +
+                            '</div>' +
+                            '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 border border-sky-300"><i class="far fa-image me-1"></i>' + nFoto + ' Foto</span>' +
+                            '<button type="button" onclick="closeStat(); openDetail(' + i + ')" class="bg-teal-700 hover:bg-teal-800 text-white px-3 py-1.5 rounded-xl text-xs font-bold"><i class="fas fa-eye me-1"></i> Lihat</button>' +
+                            '</div>';
+                    }).join('');
+            }
+            document.getElementById('statModal').classList.remove('hidden');
+        }
+        function closeStat() { document.getElementById('statModal').classList.add('hidden'); }
+        function filterBySurveyor(nama) {
+            closeStat();
+            var sel = document.getElementById('fWorker');
+            if (sel) { sel.value = nama; render(); }
+        }
+
+        function openDetail(idx) {
+            var r = shown[idx];
+            if (!r) return;
+            current = r;
+            var s = r.sumber_air_limbah || {};
+            var gt = r.grease_trap || {};
+            var stp = r.stp || {};
+            var chambers = Array.isArray(stp.kondisi_chamber) ? stp.kondisi_chamber.filter(function (c) { return String(c || '').trim(); }) : [];
+            var fotos = fotoArr(r);
+
+            document.getElementById('dTitle').innerText = r.lokasi_kunjungan || '-';
+            var h = '';
+
+            h += '<div class="grid grid-cols-2 md:grid-cols-4 gap-3">' +
+                [['Tanggal Kunjungan', r.tanggal_kunjungan || '-'], ['Waktu Kunjungan', r.waktu_kunjungan || '-'], ['No. HP PIC Client', r.no_hp || '-'], ['Petugas Survey', r.nama_karyawan || '-']]
+                    .map(function (x) { return '<div class="bg-slate-50 border border-slate-200 rounded-2xl p-3"><p class="text-[10px] font-bold uppercase text-slate-400">' + x[0] + '</p><p class="font-extrabold text-slate-900 text-xs mt-0.5 break-words">' + esc(x[1]) + '</p></div>'; }).join('') +
+                '</div>';
+
+            h += '<div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-1">' +
+                '<p class="text-[11px] font-extrabold uppercase text-slate-500">Permasalahan Umum</p>' +
+                '<p class="text-xs text-slate-800 leading-relaxed whitespace-pre-line">' + esc(r.permasalahan_umum || '-') + '</p></div>';
+
+            h += '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">' +
+                '<div class="border border-slate-200 rounded-2xl p-4 space-y-2"><p class="text-xs font-extrabold uppercase text-teal-800">Sumber Air Limbah</p>' +
+                '<div class="text-xs space-y-1">' +
+                '<div><span class="text-slate-500">Kitchen / Resto:</span> <b>' + esc(s.kitchen_resto || '-') + '</b></div>' +
+                '<div><span class="text-slate-500">Room:</span> <b>' + esc(s.room || '-') + '</b></div>' +
+                '<div><span class="text-slate-500">RS:</span> <b>' + esc(s.rs || '-') + '</b></div>' +
+                '<div><span class="text-slate-500">Laundry:</span> <b>' + esc(s.laundry || '-') + '</b></div>' +
+                '</div></div>' +
+                '<div class="border border-slate-200 rounded-2xl p-4 space-y-2"><p class="text-xs font-extrabold uppercase text-teal-800">Kondisi Existing Grease Trap</p>' +
+                '<div class="text-xs space-y-1">' +
+                '<div><span class="text-slate-500">Dimensi:</span> <b>' + esc(gt.dimensi || '-') + '</b></div>' +
+                '<div><span class="text-slate-500">Kondisi Chamber:</span> <b>' + esc(gt.kondisi_chamber || '-') + '</b></div>' +
+                '<div><span class="text-slate-500">Ketebalan Lemak:</span> <b>' + esc(gt.ketebalan_lemak || '-') + '</b></div>' +
+                '</div></div></div>';
+
+            h += '<div class="border border-slate-200 rounded-2xl p-4 space-y-2"><p class="text-xs font-extrabold uppercase text-teal-800">Kondisi Existing STP</p>' +
+                '<div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">' +
+                '<div><span class="text-slate-500">Sistem STP:</span> <b>' + esc(stp.sistem_stp || '-') + '</b></div>' +
+                '<div><span class="text-slate-500">Dimensi:</span> <b>' + esc(stp.dimensi || '-') + '</b></div>' +
+                '<div><span class="text-slate-500">Sistem Perpipaan:</span> <b>' + esc(stp.sistem_perpipaan || '-') + '</b></div>' +
+                '<div><span class="text-slate-500">Manhole:</span> <b>' + esc(stp.manhole || '-') + '</b></div>' +
+                '<div class="md:col-span-2"><span class="text-slate-500">Panel & Blower:</span> <b>' + esc(stp.panel_dan_blower || '-') + '</b></div>' +
+                '</div>' +
+                (chambers.length ? '<div class="pt-2 border-t border-slate-200 text-xs"><p class="font-bold text-slate-700 mb-1">Kondisi Tiap Chamber:</p><ul class="list-disc pl-5 space-y-0.5 text-slate-700">' + chambers.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul></div>' : '') +
+                '</div>';
+
+            h += '<div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-1">' +
+                '<p class="text-[11px] font-extrabold uppercase text-amber-800">Permintaan Client</p>' +
+                '<p class="text-xs text-slate-800 leading-relaxed whitespace-pre-line">' + esc(r.permintaan || '-') + '</p></div>';
+
+            h += '<div class="border border-slate-200 rounded-2xl p-4 space-y-3">' +
+                '<div class="flex items-center justify-between"><p class="text-xs font-extrabold uppercase text-slate-900">Dokumentasi Foto Lapangan (' + fotos.length + ')</p></div>' +
+                (r.keterangan_foto ? '<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700"><b>Keterangan Dokumentasi:</b> ' + esc(r.keterangan_foto) + '</div>' : '') +
+                (fotos.length ? '<div class="grid grid-cols-2 md:grid-cols-3 gap-3">' + fotos.map(function (f, i) {
+                    var src = jpg(f.foto_base64 || f.img || '');
+                    return '<div class="border border-slate-200 rounded-xl p-2 bg-slate-50 space-y-1.5">' +
+                        '<img src="' + src + '" class="thumb" onclick="openLb(' + i + ')">' +
+                        '<div class="text-[10px] font-bold text-slate-700">Foto #' + (i + 1) + (f.waktu ? ' &bull; ' + esc(f.waktu) : '') + '</div>' +
+                        (f.gps ? '<div class="text-[9.5px] font-mono text-slate-500">GPS: ' + esc(f.gps) + '</div>' : '') +
+                        '</div>';
+                }).join('') + '</div>' : '<p class="text-xs text-slate-400 italic">Tidak ada foto dilampirkan.</p>') +
+                '</div>';
+
+            document.getElementById('dBody').innerHTML = h;
+            document.getElementById('detailModal').classList.remove('hidden');
+        }
+        function closeDetail() { document.getElementById('detailModal').classList.add('hidden'); }
+
+        function openLb(idx) {
+            var fotos = fotoArr(current);
+            lbList = fotos.map(function (f, n) {
+                return {
+                    src: jpg(f.foto_base64 || f.img || ''),
+                    cap: 'Foto #' + (n + 1) + ' / ' + fotos.length + (f.waktu ? ' • ' + f.waktu : ''),
+                    name: 'Survey_' + String((current && current.lokasi_kunjungan) || 'Client').replace(/[^A-Za-z0-9_-]/g, '_') + '_foto_' + (n + 1) + '.jpg'
+                };
+            });
+            lbIdx = idx;
+            showLb();
+            document.getElementById('lightbox').classList.remove('hidden');
+            document.getElementById('lightbox').classList.add('flex');
+        }
+        function showLb() {
+            var x = lbList[lbIdx];
+            if (!x) return;
+            document.getElementById('lbImg').src = x.src;
+            document.getElementById('lbCap').innerText = x.cap;
+            var a = document.getElementById('lbDl');
+            a.href = x.src;
+            a.download = x.name;
+        }
+        function stepLb(d) { if (!lbList.length) return; lbIdx = (lbIdx + d + lbList.length) % lbList.length; showLb(); }
+        function closeLb() { document.getElementById('lightbox').classList.add('hidden'); document.getElementById('lightbox').classList.remove('flex'); }
+        document.addEventListener('keydown', function (e) {
+            if (document.getElementById('lightbox').classList.contains('hidden')) return;
+            if (e.key === 'ArrowLeft') stepLb(-1); else if (e.key === 'ArrowRight') stepLb(1); else if (e.key === 'Escape') closeLb();
+        });
+
+        function askPrintPdf(r) {
+            if (!r) return;
+            printTarget = r;
+            var nFoto = fotoArr(r).length;
+            document.getElementById('pcClientName').innerText = (r.lokasi_kunjungan || '-') + ' (' + (r.tanggal_kunjungan || '-') + ')';
+            document.getElementById('pcFotoBadge').innerText = nFoto + ' Foto';
+            document.getElementById('printChoiceModal').classList.remove('hidden');
+        }
+        function closePrintChoice() { document.getElementById('printChoiceModal').classList.add('hidden'); }
+        function confirmPrintPdf(includePhotos) {
+            closePrintChoice();
+            if (printTarget) exportSurveyPdf(printTarget, includePhotos);
+        }
+
+        async function logoB64() {
+            try {
+                var res = await fetch('/images/logo.png', { cache: 'no-store' });
+                if (!res.ok) return '';
+                var blob = await res.blob();
+                return await new Promise(function (ok) { var f = new FileReader(); f.onloadend = function () { ok(f.result); }; f.onerror = function () { ok(''); }; f.readAsDataURL(blob); });
+            } catch (e) { return ''; }
+        }
+
+        async function exportSurveyPdf(r, includePhotos) {
+            if (!window.jspdf || !window.jspdf.jsPDF) {
+                notify('Informasi', 'Library PDF belum termuat.');
+                return;
+            }
+            var doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+            var pageW = doc.internal.pageSize.getWidth();
+            var pageH = doc.internal.pageSize.getHeight();
+            var mx = 28;
+            var y = 24;
+
+            var logoUrl = await logoB64();
+            if (logoUrl) {
+                try {
+                    var lProps = doc.getImageProperties(logoUrl);
+                    var lH = 42;
+                    var lW = lH * (lProps.width / (lProps.height || 1));
+                    doc.addImage(logoUrl, 'PNG', mx + 4, y - 6, lW, lH);
+                } catch (e) {}
+            }
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(13);
+            doc.text('FORM SURVEY CLIENT', pageW / 2, y + 16, { align: 'center' });
+            y += 42;
+
+            var s = r.sumber_air_limbah || {};
+            var gt = r.grease_trap || {};
+            var stp = r.stp || {};
+            var rawChambers = Array.isArray(stp.kondisi_chamber) ? stp.kondisi_chamber : [];
+            var chambers = [];
+            for (var ci = 0; ci < 9; ci++) {
+                chambers.push(rawChambers[ci] ? String(rawChambers[ci]) : '');
+            }
+
+            var valColon = function (v) {
+                var t = String(v == null ? '' : v).trim();
+                return ':  ' + (t || '-');
+            };
+
+            var bodyRows = [
+                [
+                    { content: 'Tanggal Kunjungan', colSpan: 2, styles: { fontStyle: 'bold' } },
+                    { content: valColon(r.tanggal_kunjungan), colSpan: 4 }
+                ],
+                [
+                    { content: 'Lokasi Kunjungan', colSpan: 2, styles: { fontStyle: 'bold' } },
+                    { content: valColon(r.lokasi_kunjungan), colSpan: 4 }
+                ],
+                [
+                    { content: 'Waktu Kunjungan', colSpan: 2, styles: { fontStyle: 'bold' } },
+                    { content: valColon(r.waktu_kunjungan), colSpan: 4 }
+                ],
+                [
+                    { content: 'No. HP', colSpan: 2, styles: { fontStyle: 'bold' } },
+                    { content: valColon(r.no_hp), colSpan: 4 }
+                ],
+                [
+                    { content: 'Permasalahan\nUmum', colSpan: 2, styles: { fontStyle: 'bold', minCellHeight: 34, valign: 'middle' } },
+                    { content: ':  ' + (String(r.permasalahan_umum || '').trim()), colSpan: 4, styles: { minCellHeight: 34, valign: 'top' } }
+                ],
+                [
+                    { content: 'Sumber Air Limbah', colSpan: 2, rowSpan: 2, styles: { fontStyle: 'bold', valign: 'middle' } },
+                    { content: 'Kitchen/Resto', styles: { fontStyle: 'bold', halign: 'center' } },
+                    { content: 'Room', styles: { fontStyle: 'bold', halign: 'center' } },
+                    { content: 'RS', styles: { fontStyle: 'bold', halign: 'center' } },
+                    { content: 'Laundry', styles: { fontStyle: 'bold', halign: 'center' } }
+                ],
+                [
+                    { content: String(s.kitchen_resto || '').trim() || '................pax/meal', styles: { halign: 'center', minCellHeight: 28, valign: 'middle' } },
+                    { content: String(s.room || '').trim() || '................room', styles: { halign: 'center', minCellHeight: 28, valign: 'middle' } },
+                    { content: String(s.rs || '').trim() || '................bed', styles: { halign: 'center', minCellHeight: 28, valign: 'middle' } },
+                    { content: String(s.laundry || '').trim() || '................pax', styles: { halign: 'center', minCellHeight: 28, valign: 'middle' } }
+                ],
+                [
+                    { content: 'Kondisi Existing', colSpan: 6, styles: { fontStyle: 'bold', halign: 'center', fillColor: [241, 245, 249] } }
+                ],
+                [
+                    { content: 'Grease Trap', colSpan: 2, rowSpan: 2, styles: { fontStyle: 'bold', halign: 'center', valign: 'middle' } },
+                    { content: 'Dimensi', styles: { fontStyle: 'bold', halign: 'center' } },
+                    { content: 'Kondisi Chamber', colSpan: 2, styles: { fontStyle: 'bold', halign: 'center' } },
+                    { content: 'Ketebalan Lemak', styles: { fontStyle: 'bold', halign: 'center' } }
+                ],
+                [
+                    { content: String(gt.dimensi || '').trim(), styles: { halign: 'center', minCellHeight: 28, valign: 'middle' } },
+                    { content: String(gt.kondisi_chamber || '').trim(), colSpan: 2, styles: { halign: 'center', minCellHeight: 28, valign: 'middle' } },
+                    { content: String(gt.ketebalan_lemak || '').trim(), styles: { halign: 'center', minCellHeight: 28, valign: 'middle' } }
+                ],
+                [
+                    { content: 'STP', rowSpan: 14, styles: { fontStyle: 'bold', halign: 'center', valign: 'middle' } },
+                    { content: 'Sistem\nSTP', styles: { fontStyle: 'bold', halign: 'center', valign: 'middle' } },
+                    { content: String(stp.sistem_stp || '').trim(), colSpan: 4, styles: { valign: 'middle' } }
+                ],
+                [
+                    { content: 'Dimensi', styles: { fontStyle: 'bold', halign: 'center', valign: 'middle' } },
+                    { content: String(stp.dimensi || '').trim(), colSpan: 4, styles: { valign: 'middle' } }
+                ]
+            ];
+
+            for (var k = 0; k < 9; k++) {
+                if (k === 0) {
+                    bodyRows.push([
+                        { content: 'Kondisi\nChamber', rowSpan: 9, styles: { fontStyle: 'bold', halign: 'center', valign: 'middle' } },
+                        { content: chambers[k], colSpan: 4, styles: { minCellHeight: 15 } }
+                    ]);
+                } else {
+                    bodyRows.push([
+                        { content: chambers[k], colSpan: 4, styles: { minCellHeight: 15 } }
+                    ]);
+                }
+            }
+
+            bodyRows.push(
+                [
+                    { content: 'Sistem\nPerpipaan', styles: { fontStyle: 'bold', halign: 'center', valign: 'middle' } },
+                    { content: String(stp.sistem_perpipaan || '').trim(), colSpan: 4, styles: { valign: 'middle' } }
+                ],
+                [
+                    { content: 'Manhole', styles: { fontStyle: 'bold', halign: 'center', valign: 'middle' } },
+                    { content: String(stp.manhole || '').trim(), colSpan: 4, styles: { valign: 'middle' } }
+                ],
+                [
+                    { content: 'Panel dan\nBlower', styles: { fontStyle: 'bold', halign: 'center', valign: 'middle' } },
+                    { content: String(stp.panel_dan_blower || '').trim(), colSpan: 4, styles: { valign: 'middle' } }
+                ],
+                [
+                    { content: 'Permintaan', colSpan: 2, styles: { fontStyle: 'bold', minCellHeight: 30, valign: 'middle' } },
+                    { content: ':  ' + String(r.permintaan || '').trim(), colSpan: 4, styles: { minCellHeight: 30, valign: 'top' } }
+                ]
+            );
+
+            doc.autoTable({
+                startY: y,
+                margin: { left: mx, right: mx },
+                theme: 'grid',
+                styles: {
+                    font: 'helvetica',
+                    fontSize: 8.5,
+                    cellPadding: 4,
+                    lineColor: [30, 30, 30],
+                    lineWidth: 0.7,
+                    textColor: [15, 15, 15]
+                },
+                columnStyles: {
+                    0: { cellWidth: 68 },
+                    1: { cellWidth: 62 },
+                    2: { cellWidth: 102 },
+                    3: { cellWidth: 102 },
+                    4: { cellWidth: 102 },
+                    5: { cellWidth: 103 }
+                },
+                body: bodyRows
+            });
+
+            var fotos = fotoArr(r);
+            if (includePhotos && fotos.length) {
+                doc.addPage();
+                var fy = 34;
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(11);
+                doc.text('LAMPIRAN DOKUMENTASI FOTO SURVEY', mx, fy);
+                fy += 14;
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(8.5);
+                doc.text('Lokasi: ' + (r.lokasi_kunjungan || '-') + '  |  Tanggal: ' + (r.tanggal_kunjungan || '-') + '  |  Surveyor: ' + (r.nama_karyawan || '-'), mx, fy);
+                fy += 12;
+
+                if (r.keterangan_foto) {
+                    doc.autoTable({
+                        startY: fy,
+                        margin: { left: mx, right: mx },
+                        theme: 'grid',
+                        styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 5, lineColor: [80, 80, 80], lineWidth: 0.6, textColor: [20, 20, 20] },
+                        headStyles: { fillColor: [241, 245, 249], textColor: [20, 20, 20], fontStyle: 'bold' },
+                        head: [['Keterangan / Deskripsi Dokumentasi']],
+                        body: [[r.keterangan_foto]]
+                    });
+                    fy = doc.lastAutoTable.finalY + 12;
+                }
+
+                var colGap = 12;
+                var cardW = (pageW - mx * 2 - colGap) / 2;
+                var cardH = 180;
+
+                for (var i = 0; i < fotos.length; i++) {
+                    var col = i % 2;
+                    if (i > 0 && col === 0) fy += cardH + 12;
+                    if (fy + cardH > pageH - 32) {
+                        doc.addPage();
+                        fy = 34;
+                    }
+                    var cx = mx + col * (cardW + colGap);
+                    doc.setDrawColor(90, 90, 90);
+                    doc.rect(cx, fy, cardW, cardH);
+
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(7.8);
+                    doc.text('Foto #' + (i + 1) + (fotos[i].waktu ? ' • ' + fotos[i].waktu : ''), cx + 6, fy + 12);
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(7.2);
+                    doc.text('GPS: ' + (fotos[i].gps || '-'), cx + 6, fy + 22);
+
+                    var imgData = jpg(fotos[i].foto_base64 || fotos[i].img || '');
+                    if (imgData) {
+                        try {
+                            var maxImgW = cardW - 12, maxImgH = 144;
+                            var props = doc.getImageProperties(imgData);
+                            var ratio = Math.min(maxImgW / props.width, maxImgH / props.height);
+                            var drawW = props.width * ratio;
+                            var drawH = props.height * ratio;
+                            var drawX = cx + 6 + (maxImgW - drawW) / 2;
+                            var drawY = fy + 27 + (maxImgH - drawH) / 2;
+                            doc.addImage(imgData, 'JPEG', drawX, drawY, drawW, drawH);
+                        } catch (e) {}
+                    }
+                }
+            }
+
+            var safeName = String(r.lokasi_kunjungan || 'Client').replace(/[^A-Za-z0-9_-]/g, '_');
+            var suffix = includePhotos ? '_Lengkap' : '_Form';
+            doc.save('Form_Survey_Client_' + safeName + suffix + '.pdf');
+        }
+
+        function deleteSurveyCurrent() {
+            if (!current || !current.id) return;
+            document.getElementById('deleteConfirmMessage').innerText = 'Apakah Anda yakin ingin menghapus data survey untuk "' + (current.lokasi_kunjungan || '-') + '" secara permanen?';
+            document.getElementById('deleteConfirmModal').classList.remove('hidden');
+        }
+        function closeDeleteConfirm() {
+            document.getElementById('deleteConfirmModal').classList.add('hidden');
+        }
+        async function executeDeleteSurvey() {
+            if (!current || !current.id) return;
+            var btn = document.getElementById('btnConfirmDelete');
+            btn.disabled = true;
+            btn.innerText = 'Menghapus...';
+            try {
+                await db.collection('survey_client').doc(current.id).delete();
+                closeDeleteConfirm();
+                closeDetail();
+                notify('Berhasil', 'Data Survey Client berhasil dihapus.');
+            } catch (e) {
+                closeDeleteConfirm();
+                notify('Gagal', 'Tidak dapat menghapus data: ' + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Ya, Hapus';
+            }
+        }
+    </script>
+</body>
+</html>

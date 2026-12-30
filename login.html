@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/png" href="/images/icon-192.png">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login Admin - CV Alam Raya</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome 6 untuk Ikon Mata Presisi -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Firebase SDK Compat -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <style>
+        /* Sembunyikan ikon mata bawaan browser Edge / Chrome agar tidak tumpang tindih */
+        input::-ms-reveal, input::-ms-clear {
+            display: none !important;
+        }
+
+        /* Efek 3D Card & Glassmorphism Premium */
+        .card-3d {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35);
+        }
+        /* Efek 3D Input (Depth Inset) */
+        .input-3d {
+            background: #f8fafc;
+            border: 1.5px solid #cbd5e1;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.04);
+            transition: all 0.25s ease;
+        }
+        .input-3d:focus {
+            background: #ffffff;
+            border-color: #2563eb;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.02),
+                        0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+        .input-error {
+            border-color: #ef4444 !important;
+            background-color: #fef2f2 !important;
+        }
+        .input-error:focus {
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15) !important;
+        }
+        /* Efek 3D Tombol Timbul */
+        .btn-3d {
+            transition: all 0.25s ease;
+            box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        }
+        .btn-3d:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 24px rgba(37, 99, 235, 0.45),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.4);
+        }
+        .btn-3d:active {
+            transform: translateY(0px);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Animasi Slideshow Background Khusus Halaman Login */
+        .bg-slideshow {
+            position: absolute;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+            animation: zoomEffect 10s infinite alternate ease-in-out;
+            transition: opacity 1.5s ease-in-out;
+        }
+        @keyframes zoomEffect {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.06); }
+        }
+
+        /* Animasi Shake untuk Feedback Gagal Validasi */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .shake-anim {
+            animation: shake 0.35s ease-in-out;
+        }
+    </style>
+  <meta name="theme-color" content="#ffffff" />
+</head>
+<body class="min-h-screen font-sans text-slate-800 flex items-center justify-center antialiased bg-slate-950 relative overflow-hidden p-4">
+
+    <!-- LATAR BELAKANG SLIDESHOW (PROYEK 1 & PROYEK 2) -->
+    <div class="absolute inset-0 z-[-3]">
+        <div class="bg-slideshow absolute inset-0" style="background-image: url('images/proyek1.jpg'); opacity: 1;" id="slide1"></div>
+        <div class="bg-slideshow absolute inset-0" style="background-image: url('images/proyek2.jpg'); opacity: 0;" id="slide2"></div>
+        <div class="absolute inset-0 bg-slate-950/50 backdrop-blur-[3px] z-10"></div>
+    </div>
+
+    <!-- CARD LOGIN TERPUSAT -->
+    <div id="loginCard" class="card-3d p-8 rounded-3xl w-full max-w-sm relative z-10">
+        <div class="flex flex-col items-center text-center mb-6">
+            <div class="w-24 h-24 mb-3 flex items-center justify-center bg-white rounded-2xl shadow-md border border-slate-100 p-2.5 transition transform hover:scale-105">
+                <img src="images/logo.png" alt="Logo CV Alam Raya" class="w-full h-full object-contain">
+            </div>
+            <h1 class="text-xl font-black text-slate-900 tracking-tight">Admin CV Alam Raya</h1>
+            <p class="text-[11px] text-slate-500 font-medium mt-0.5">Sistem Monitoring & Rekapitulasi Absensi</p>
+        </div>
+
+        <div class="space-y-4">
+            <!-- INPUT EMAIL ADMIN -->
+            <div>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Email Admin</label>
+                <input type="email" id="loginEmail" oninput="clearError('email')" class="w-full px-3.5 py-3 rounded-xl input-3d text-sm focus:outline-none" placeholder="" autocomplete="off">
+                <p id="emailErrorText" class="text-red-500 text-[11px] font-medium mt-1 hidden"></p>
+            </div>
+            
+            <!-- INPUT PASSWORD -->
+            <div>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1">Password</label>
+                <div class="relative flex items-center">
+                    <input type="password" id="loginPassword" oninput="clearError('password')" class="w-full px-3.5 py-3 rounded-xl input-3d text-sm focus:outline-none pr-10" placeholder="" autocomplete="new-password">
+                    <!-- IKON MATA FONTAWESOME -->
+                    <i class="fas fa-eye absolute right-3 text-slate-400 hover:text-slate-600 cursor-pointer text-base transition-colors" 
+                       id="eyeIcon" 
+                       onclick="togglePasswordVisibility()"></i>
+                </div>
+                <p id="passwordErrorText" class="text-red-500 text-[11px] font-medium mt-1 hidden"></p>
+            </div>
+
+            <!-- CHECKBOX INGAT EMAIL -->
+            <div class="flex items-center justify-between text-xs pt-1">
+                <label class="flex items-center text-slate-600 cursor-pointer select-none">
+                    <input type="checkbox" id="rememberMe" class="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500 mr-2 cursor-pointer">
+                    Ingat Email Saya
+                </label>
+            </div>
+
+<!-- TOMBOL MASUK DASHBOARD (DIUBAH KE TEAL KHAS ALAM RAYA) -->
+<button onclick="handleLogin()" id="btnLogin" class="w-full text-white font-bold py-3.5 rounded-xl btn-3d bg-gradient-to-r from-teal-600 to-teal-800 text-sm tracking-wide mt-1 flex items-center justify-center gap-2 shadow-lg hover:from-teal-700 hover:to-teal-900 transition">
+    <span id="btnText">Masuk Dashboard</span>
+</button>
+            
+            <!-- PESAN ERROR FIREBASE / AUTH -->
+            <div id="generalAlert" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs text-center font-medium transition-all"></div>
+        </div>
+
+        <div class="mt-6 pt-4 border-t border-slate-200/70 text-center">
+            <p class="text-[11px] text-slate-400 font-medium">&copy; 2026 CV Alam Raya &bull; Akses Terbatas Admin</p>
+        </div>
+    </div>
+
+        <!-- POPUP NOTIFIKASI LOGIN -->
+    <div id="loginPopup" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm hidden p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl space-y-4 border border-slate-200">
+            <div class="w-16 h-16 bg-white rounded-2xl p-2 mx-auto shadow-lg flex items-center justify-center border border-slate-200">
+                <img src="images/logo.png" alt="Logo CV Alam Raya" class="w-full h-full object-contain">
+            </div>
+            <div class="space-y-1">
+                <h4 id="loginPopupTitle" class="text-sm font-bold text-red-600 uppercase tracking-widest">Login Gagal</h4>
+                <p id="loginPopupMsg" class="text-xs text-slate-600 leading-relaxed px-2"></p>
+            </div>
+            <button type="button" onclick="closeLoginPopup()" class="w-full bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold py-3 rounded-xl transition shadow">OK, Mengerti</button>
+        </div>
+    </div>
+<!-- SCRIPT LOGIKA FIREBASE AUTH & NOTIFIKASI PINTAR -->
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBpyTKH-_nw1cJx7gcurtCJ0KYc9FSMFxE",
+            authDomain: "absensi-alam-raya-app.firebaseapp.com",
+            projectId: "absensi-alam-raya-app",
+            storageBucket: "absensi-alam-raya-app.firebasestorage.app",
+            messagingSenderId: "392216559030",
+            appId: "1:392216559030:web:6a085971e0b56783601517",
+            measurementId: "G-0NYKBR8CYW"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+
+        // Slideshow Bergantian Latar Belakang (proyek1.jpg & proyek2.jpg)
+        let currentSlide = 0;
+        setInterval(() => {
+            const slide1 = document.getElementById('slide1');
+            const slide2 = document.getElementById('slide2');
+            if (slide1 && slide2) {
+                if (currentSlide === 0) {
+                    slide1.style.opacity = '0';
+                    slide2.style.opacity = '1';
+                    currentSlide = 1;
+                } else {
+                    slide1.style.opacity = '1';
+                    slide2.style.opacity = '0';
+                    currentSlide = 0;
+                }
+            }
+        }, 5000);
+
+        // Memuat Email tersimpan jika Remember Me aktif
+        window.onload = function() {
+            const savedEmail = localStorage.getItem("saved_admin_email");
+            if (savedEmail) {
+                document.getElementById("loginEmail").value = savedEmail;
+                document.getElementById('rememberMe').checked = true;
+            }
+        };
+
+        // Toggle Tampil/Sembunyi Password Menggunakan Class FontAwesome
+        function togglePasswordVisibility() {
+            const passwordInput = document.getElementById('loginPassword');
+            const eyeIcon = document.getElementById('eyeIcon');
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                eyeIcon.classList.remove('fa-eye');
+                eyeIcon.classList.add('fa-eye-slash');
+            } else {
+                passwordInput.type = 'password';
+                eyeIcon.classList.remove('fa-eye-slash');
+                eyeIcon.classList.add('fa-eye');
+            }
+        }
+
+        // Cek Status Auth (Jika Admin Sudah Login -> Langsung ke index.html)
+        const ADMIN_UIDS = ['ov9QwV9IXOZ2CU43yvs2nxteEDg2'];
+
+        function showLoginPopup(title, msg) {
+            document.getElementById('loginPopupTitle').innerText = title;
+            document.getElementById('loginPopupMsg').innerText = msg;
+            document.getElementById('loginPopup').classList.remove('hidden');
+        }
+        function closeLoginPopup() {
+            document.getElementById('loginPopup').classList.add('hidden');
+        }
+
+        auth.onAuthStateChanged((user) => {
+            if (user && ADMIN_UIDS.indexOf(user.uid) !== -1) {
+                window.location.href = "index.html";
+            } else if (user) {
+                auth.signOut();
+            }
+        });
+
+        // Membersihkan Notifikasi Error secara Dinamis
+        function clearError(type) {
+            if (type === 'email') {
+                document.getElementById('loginEmail').classList.remove('input-error');
+                document.getElementById('emailErrorText').classList.add('hidden');
+            }
+            if (type === 'password') {
+                document.getElementById('loginPassword').classList.remove('input-error');
+                document.getElementById('passwordErrorText').classList.add('hidden');
+            }
+            document.getElementById('generalAlert').classList.add('hidden');
+        }
+
+        // Efek Shake Card saat Validasi Gagal
+        function triggerShake() {
+            const card = document.getElementById('loginCard');
+            card.classList.add('shake-anim');
+            setTimeout(() => card.classList.remove('shake-anim'), 350);
+        }
+
+        // Validasi Format Email
+        function isValidEmail(email) {
+            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        }
+
+        // LOGIKA LOGIN UTAMA
+        function handleLogin() {
+            const emailInput = document.getElementById('loginEmail');
+            const passwordInput = document.getElementById('loginPassword');
+            const emailErrorText = document.getElementById('emailErrorText');
+            const passwordErrorText = document.getElementById('passwordErrorText');
+            const generalAlert = document.getElementById('generalAlert');
+            const btnText = document.getElementById('btnText');
+
+            const email = emailInput.value.trim();
+            const pass = passwordInput.value.trim();
+            const rememberMe = document.getElementById('rememberMe').checked;
+
+            let hasError = false;
+
+            // Reset Tampilan Error
+            clearError('email');
+            clearError('password');
+
+            // 1. Validasi Email Kosong / Format Salah
+            if (!email) {
+                emailInput.classList.add('input-error');
+                emailErrorText.innerText = "Email admin wajib diisi!";
+                emailErrorText.classList.remove('hidden');
+                hasError = true;
+            } else if (!isValidEmail(email)) {
+                emailInput.classList.add('input-error');
+                emailErrorText.innerText = "Format email tidak valid (harus mengandung @)!";
+                emailErrorText.classList.remove('hidden');
+                hasError = true;
+            }
+
+            // 2. Validasi Password Kosong
+            if (!pass) {
+                passwordInput.classList.add('input-error');
+                passwordErrorText.innerText = "Password wajib diisi!";
+                passwordErrorText.classList.remove('hidden');
+                hasError = true;
+            }
+
+            if (hasError) {
+                triggerShake();
+                return;
+            }
+
+            // Menyimpan email jika checkbox aktif
+            if (rememberMe) {
+                localStorage.setItem("saved_admin_email", email);
+            } else {
+                localStorage.removeItem("saved_admin_email");
+            }
+
+            // Status Loading pada Tombol
+            btnText.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Memeriksa Akun...';
+
+            // VERIFIKASI KE FIREBASE AUTHENTICATION
+            auth.signInWithEmailAndPassword(email, pass)
+                .then((cred) => {
+                    if (ADMIN_UIDS.indexOf(cred.user.uid) === -1) {
+                        auth.signOut();
+                        btnText.innerText = "Masuk Dashboard";
+                        triggerShake();
+                        showLoginPopup('Akses Ditolak', 'Akun ini tidak memiliki izin untuk membuka web admin. Silakan masuk dengan akun admin.');
+                        return;
+                    }
+                    window.location.href = "index.html";
+                })
+                .catch(err => { 
+                    btnText.innerText = "Masuk Dashboard";
+                    triggerShake();
+                    
+                    let friendlyMsg = "Gagal login. Periksa kembali koneksi internet Anda.";
+                    if (err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
+                        friendlyMsg = "Email atau password yang Anda masukkan salah!";
+                    } else if (err.code === 'auth/too-many-requests') {
+                        friendlyMsg = "Terlalu banyak percobaan gagal. Silakan coba beberapa saat lagi.";
+                    }
+
+                    showLoginPopup('Login Gagal', friendlyMsg);
+                });
+        }
+    </script>
+</body>
+</html>

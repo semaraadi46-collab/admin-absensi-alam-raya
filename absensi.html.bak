@@ -1,0 +1,613 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/png" href="/images/icon-192.png">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Absensi Karyawan - CV Alam Raya</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Firebase SDK Compat (9.23.0) -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    <!-- SheetJS (XLSX) untuk Ekspor ke Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        body {
+            background-color: #E6EDF4;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(13, 148, 136, 0.08) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(15, 23, 42, 0.08) 0px, transparent 50%);
+            background-attachment: fixed;
+        }
+        .card-3d {
+            background: #ffffff;
+            border: 1px solid #94a3b8;
+            box-shadow: 0 10px 25px -3px rgba(15, 23, 42, 0.15), 
+                        0 4px 6px -4px rgba(15, 23, 42, 0.1);
+            transition: all 0.3s ease;
+        }
+        .card-3d:hover {
+            box-shadow: 0 20px 35px -5px rgba(15, 23, 42, 0.2), 
+                        0 6px 8px -4px rgba(15, 23, 42, 0.12);
+        }
+        .btn-3d {
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.4);
+        }
+        .btn-3d:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.3),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.5);
+        }
+        .btn-3d:active {
+            transform: translateY(0px);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+        .nav-item.active {
+            background-color: #4C9A2A;
+            color: #ffffff;
+            border-left: 4px solid #A7E08A;
+        }
+    
+        aside { transition: transform .25s ease; }
+        .ml-64 { transition: margin-left .25s ease; }
+        body.sidebar-hidden aside { transform: translateX(-100%); }
+        body.sidebar-hidden .ml-64 { margin-left: 0 !important; }
+    </style>
+  <meta name="theme-color" content="#ffffff" />
+</head>
+<body class="min-h-screen font-sans text-slate-800 flex antialiased relative overflow-x-hidden" onload="initClock()">
+
+    <!-- SIDEBAR NAVIGASI UTAMA -->
+    <aside class="w-64 bg-[#1E3A5F] border-r border-[#2B4C7A] text-slate-300 flex flex-col fixed inset-y-0 z-20 shadow-2xl no-print">
+        <div class="p-6 border-b border-[#2B4C7A] flex flex-col items-center text-center space-y-3">
+            <div class="w-16 h-16 bg-white rounded-2xl p-2 shadow-xl flex items-center justify-center border border-slate-700">
+                <img src="images/logo.png" alt="Logo CV Alam Raya" class="w-full h-full object-contain">
+            </div>
+            <div>
+                <h1 class="text-sm font-black text-white tracking-tight">Alam Raya</h1>
+                <p class="text-[10px] text-slate-400 font-medium tracking-wider uppercase mt-0.5">Panel Admin Control</p>
+            </div>
+        </div>
+
+        <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto text-xs font-semibold">
+            <a href="index.html" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-[#2B4C7A] hover:text-white transition">
+                <i class="fas fa-chart-pie w-4 text-center"></i> Dashboard Overview
+            </a>
+            <a href="absensi.html" class="nav-item active flex items-center gap-3 px-4 py-3 rounded-xl transition">
+                <i class="fas fa-user-check w-4 text-center"></i> Absensi Karyawan
+            </a>
+            <a href="tugas.html" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-[#2B4C7A] hover:text-white transition">
+                <i class="fas fa-tasks w-4 text-center"></i> Manajemen Tugas
+            </a>
+            <a href="pelanggan.html" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-[#2B4C7A] hover:text-white transition">
+                <i class="fas fa-users w-4 text-center"></i> Data Pelanggan
+            </a>
+            <a href="maintenance.html" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-[#2B4C7A] hover:text-white transition"><i class="fas fa-clipboard-check w-4 text-center"></i> Laporan Maintenance</a>
+            <a href="laporan.html" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-[#2B4C7A] hover:text-white transition">
+                <i class="fas fa-file-alt w-4 text-center"></i> Rekapitulasi Laporan
+            </a>
+        </nav>
+    </aside>
+
+    <!-- AREA KONTEN UTAMA -->
+    <div class="flex-1 ml-64 min-h-screen flex flex-col relative z-10">
+        
+        <!-- HEADER ATAS -->
+        <header class="bg-white/95 backdrop-blur-md border-b border-slate-300 px-8 py-4 flex flex-col md:flex-row justify-between items-center gap-4 sticky top-0 z-30 shadow-md no-print">
+            
+            <div class="flex items-center gap-3.5 w-full md:w-auto">
+                <button id="sidebarToggle" type="button" onclick="toggleSidebar()" title="Buka / Tutup Menu" class="w-10 h-10 shrink-0 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 flex items-center justify-center transition"><i class="fas fa-bars"></i></button>
+                <div>
+                    <h2 class="text-base font-extrabold tracking-tight text-slate-900">Absensi Karyawan</h2>
+                    <p class="text-xs text-slate-500 font-medium">Sistem Monitoring & Cetak Rekap Kehadiran Real-time</p>
+                </div>
+            </div>
+
+            <!-- UTILITAS KANAN: JAM, MUAT ULANG & KELUAR -->
+            <div class="flex items-center justify-end gap-2.5 w-full md:w-auto flex-wrap">
+                <!-- WIDGET JAM DIGITAL -->
+                <div class="hidden sm:flex items-center gap-2.5 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl">
+                    <div class="w-6 h-6 rounded-lg bg-[#1E3A5F] text-white flex items-center justify-center shadow-sm">
+                        <i class="fas fa-clock text-[9px]"></i>
+                    </div>
+                    <div class="text-left">
+                        <div id="liveClock" class="text-[11px] font-black text-slate-900 tracking-wider font-mono">00:00:00 WITA</div>
+                        <div id="liveDate" class="text-[9px] text-slate-500 font-semibold uppercase">Memuat tanggal...</div>
+                    </div>
+                </div>
+                <button type="button" id="reloadBtn" onclick="this.querySelector('i').classList.add('fa-spin'); location.reload();" title="Muat ulang halaman untuk mendapat versi terbaru" class="h-9 px-3.5 shrink-0 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-bold flex items-center gap-2 transition"><i class="fas fa-sync-alt"></i> Muat Ulang</button>
+                <div class="h-6 w-px bg-slate-200 hidden sm:block mx-0.5"></div>
+                <button onclick="openLogoutModal()" class="bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-700 hover:to-rose-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl btn-3d shadow-md flex items-center gap-2 shrink-0">
+                <i class="fas fa-sign-out-alt"></i> Keluar
+            </button>
+            </div>
+        </header>
+
+        <main class="flex-1 p-6 md:p-8 w-full mx-auto space-y-6">
+
+            <!-- TABEL DATA ABSENSI -->
+            <div class="card-3d rounded-3xl shadow-xl border border-slate-300 overflow-hidden w-full bg-white">
+                <div class="p-6 border-b border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-slate-100/70">
+                    <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-widest flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-teal-600"></span> Rekapitulasi Harian Absensi Karyawan (Hari Ini)
+                    </h3>
+                    
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <button onclick="exportToExcel()" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl shadow-md btn-3d"><i class="fas fa-file-excel me-1"></i> Unduh Excel</button>
+                        <button onclick="exportToWord()" class="text-xs bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2.5 rounded-xl shadow-md btn-3d"><i class="fas fa-file-word me-1"></i> Unduh Word</button>
+                        <button onclick="shareReport()" class="text-xs bg-teal-700 hover:bg-teal-800 text-white font-bold px-4 py-2.5 rounded-xl shadow-md btn-3d"><i class="fas fa-share-alt me-1"></i> Bagikan</button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto bg-white border border-slate-300 rounded-2xl m-6">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-slate-200 text-slate-800 border-b border-slate-300 uppercase text-[11px] tracking-wider font-bold">
+                                <th class="p-4">Foto Masuk</th>
+                                <th class="p-4">Foto Pulang</th>
+                                <th class="p-4">Nama Karyawan</th>
+                                <th class="p-4">Tanggal</th>
+                                <th class="p-4">Status Kehadiran</th>
+                                <th class="p-4 min-w-[195px]">Jam Masuk / Pulang</th>
+                                <th class="p-4 min-w-[180px]">Lokasi GPS</th>
+                                <th class="p-4 min-w-[200px]">Keterangan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="absensiTableBody" class="divide-y divide-slate-200 bg-white">
+                            <tr>
+                                <td colspan="8" class="p-8 text-center text-slate-400 font-medium">Memuat data dari Firestore...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- MODAL FOTO BUKTI -->
+    <div id="imageModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md hidden p-4" onclick="closeImageModal()">
+        <div class="relative max-w-2xl w-full text-center flex flex-col items-center" onclick="event.stopPropagation()">
+            <div class="w-full overflow-hidden flex justify-center items-center">
+                <img id="modalImagePreview" src="" alt="Foto Absensi Karyawan" class="max-h-[82vh] w-auto h-auto object-contain rounded-2xl shadow-2xl mx-auto min-w-[320px]">
+            </div>
+            <button onclick="closeImageModal()" class="absolute -top-3 -right-3 bg-red-600 hover:bg-red-700 text-white w-9 h-9 rounded-full font-bold flex items-center justify-center transition shadow-xl z-10">✕</button>
+        </div>
+    </div>
+
+    <!-- MODAL BAGIKAN -->
+    <div id="shareModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm hidden p-4">
+        <div class="card-3d p-6 rounded-3xl w-full max-w-md shadow-2xl border border-slate-300 text-center space-y-4">
+            <div class="w-16 h-16 bg-white rounded-2xl p-2 mx-auto shadow-lg flex items-center justify-center border border-slate-300">
+                <img src="images/logo.png" alt="Logo CV Alam Raya" class="w-full h-full object-contain">
+            </div>
+            <div class="space-y-1">
+                <h3 class="text-sm font-bold text-slate-900 uppercase tracking-widest">PILIH METODE BAGIKAN</h3>
+                <p class="text-xs text-slate-600 leading-relaxed px-2">Bagaimana Anda ingin membagikan ringkasan data absensi hari ini?</p>
+            </div>
+            <div class="grid grid-cols-2 gap-3 pt-2">
+                <button onclick="copyReportText()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold py-3 rounded-xl transition shadow border border-slate-300 flex items-center justify-center gap-2"><i class="fas fa-copy"></i> Salin Teks</button>
+                <button onclick="sendToWhatsApp()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-3 rounded-xl transition shadow-md btn-3d flex items-center justify-center gap-2"><i class="fab fa-whatsapp"></i> Kirim WA</button>
+            </div>
+            <div class="pt-1"><button onclick="closeShareModal()" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold py-2.5 rounded-xl transition">Batal</button></div>
+        </div>
+    </div>
+
+    <!-- MODAL INFORMASI PEMBERITAHUAN -->
+    <div id="infoModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm hidden p-4">
+        <div class="card-3d p-6 rounded-3xl w-full max-w-md shadow-2xl border border-slate-300 text-center space-y-4">
+            <div class="w-16 h-16 bg-white rounded-2xl p-2 mx-auto shadow-lg flex items-center justify-center border border-slate-300">
+                <img src="images/logo.png" alt="Logo CV Alam Raya" class="w-full h-full object-contain">
+            </div>
+            <div class="space-y-1">
+                <h3 id="modalTitle" class="text-sm font-bold text-slate-900 uppercase tracking-widest">Pemberitahuan</h3>
+                <p id="modalMessage" class="text-xs text-slate-600 leading-relaxed px-2">Pesan informasi sistem...</p>
+            </div>
+            <button onclick="closeInfoModal()" class="w-full bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold py-3 rounded-xl transition shadow-md btn-3d">OK, Mengerti</button>
+        </div>
+    </div>
+
+    <!-- MODAL KONFIRMASI KELUAR -->
+    <div id="logoutModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm hidden p-4">
+        <div class="card-3d p-6 rounded-3xl w-full max-w-md shadow-2xl border border-slate-300 text-center space-y-4">
+            <div class="w-16 h-16 bg-white rounded-2xl p-2 mx-auto shadow-lg flex items-center justify-center border border-slate-300">
+                <img src="images/logo.png" alt="Logo CV Alam Raya" class="w-full h-full object-contain">
+            </div>
+            <div class="space-y-1">
+                <h3 class="text-sm font-bold text-slate-900 uppercase tracking-widest">KONFIRMASI KELUAR</h3>
+                <p class="text-xs text-slate-600 leading-relaxed px-2">Apakah Anda yakin ingin keluar dari Dashboard Admin CV Alam Raya?</p>
+            </div>
+            <div class="grid grid-cols-2 gap-3 pt-2">
+                <button onclick="closeLogoutModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold py-3 rounded-xl transition shadow">Batal</button>
+                <button onclick="executeLogout()" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold py-3 rounded-xl transition shadow-md btn-3d">Ya, Keluar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPT FIREBASE & LOGIKA UTAMA -->
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBpyTKH-_nw1cJx7gcurtCJ0KYc9FSMFxE",
+            authDomain: "absensi-alam-raya-app.firebaseapp.com",
+            projectId: "absensi-alam-raya-app",
+            storageBucket: "absensi-alam-raya-app.firebasestorage.app",
+            messagingSenderId: "392216559030",
+            appId: "1:392216559030:web:6a085971e0b56783601517",
+            measurementId: "G-0NYKBR8CYW"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        let globalAbsensiData = [];
+
+        auth.onAuthStateChanged((user) => {
+            if (!user) {
+                window.location.href = "login.html";
+            } else {
+                loadAbsensiData();
+            }
+        });
+
+        function initClock() {
+            updateClock();
+            setInterval(updateClock, 1000);
+        }
+
+        function updateClock() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            
+            document.getElementById('liveClock').innerText = `${hours}:${minutes}:${seconds} WITA`;
+
+            const options = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' };
+            document.getElementById('liveDate').innerText = now.toLocaleDateString('id-ID', options);
+        }
+
+        function getTodayDateString() {
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            const day = String(today.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`; 
+        }
+
+        function showNotification(title, message) {
+            document.getElementById('modalTitle').innerText = title;
+            document.getElementById('modalMessage').innerText = message;
+            document.getElementById('infoModal').classList.remove('hidden');
+        }
+        function closeInfoModal() { document.getElementById('infoModal').classList.add('hidden'); }
+        function openImageModal(url) {
+            document.getElementById('modalImagePreview').src = url;
+            document.getElementById('imageModal').classList.remove('hidden');
+        }
+        function closeImageModal() { document.getElementById('imageModal').classList.add('hidden'); }
+        function openLogoutModal() { document.getElementById('logoutModal').classList.remove('hidden'); }
+        function closeLogoutModal() { document.getElementById('logoutModal').classList.add('hidden'); }
+        function executeLogout() {
+            closeLogoutModal();
+            auth.signOut().then(() => {
+                window.location.href = "login.html";
+            });
+        }
+
+        function loadAbsensiData() {
+            const tbody = document.getElementById('absensiTableBody');
+            tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-slate-400 font-medium">Menyusun rekapitulasi data hari ini...</td></tr>`;
+
+            const todayString = getTodayDateString();
+
+            db.collection("absensis").onSnapshot((querySnapshot) => {
+                
+                if (querySnapshot.empty) {
+                    tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-slate-400 font-medium">Belum ada absen hari ini.</td></tr>`;
+                    globalAbsensiData = [];
+                    return;
+                }
+
+                let groupedData = {};
+
+                querySnapshot.forEach((doc) => {
+                    let data = doc.data();
+                    
+                    const tglAbsenDb = data.tanggal_absen || data.tanggal || '';
+                    if (tglAbsenDb !== todayString) return;
+
+                    const nama = data.nama_karyawan || data.nama || 'Karyawan';
+                    const jenisAbsensi = (data.jenis_absensi || data.jenis || 'masuk').toLowerCase();
+                    const waktuRaw = data.jam_absen || data.jamText || '00:00:00'; 
+                    const ket = data.deskripsi_tugas || data.deskripsi || data.keterangan || '-';
+                    const statusKehadiran = data.status_kehadiran || data.statusKehadiran || 'Hadir';
+                    
+                    const lat = data.latitude || '';
+                    const lng = data.longitude || '';
+                    const gpsText = (lat && lng) ? `${lat}, ${lng}` : (data.lokasi || 'GPS Tidak Tercatat');
+                    const foto = data.fotoBase64 ? `data:image/jpeg;base64,${data.fotoBase64}` : '';
+
+                    let key = nama.toLowerCase().trim();
+
+                    if (!groupedData[key]) {
+                        groupedData[key] = {
+                            nama: nama,
+                            tanggal: todayString,
+                            statusKehadiran: statusKehadiran,
+                            jamMasuk: '-',
+                            jamPulang: 'Belum Pulang',
+                            keteranganMasuk: '-',
+                            keteranganPulang: '-',
+                            fotoMasuk: '',
+                            fotoPulang: '',
+                            gpsMasuk: '-',
+                            gpsPulang: '-'
+                        };
+                    }
+
+                    if (jenisAbsensi === 'masuk' || jenisAbsensi.includes('hadir') || jenisAbsensi.includes('sakit') || jenisAbsensi.includes('izin')) {
+                        groupedData[key].jamMasuk = waktuRaw;
+                        groupedData[key].keteranganMasuk = ket;
+                        groupedData[key].fotoMasuk = foto;
+                        groupedData[key].gpsMasuk = gpsText;
+                        groupedData[key].statusKehadiran = statusKehadiran;
+                    } 
+                    
+                    if (jenisAbsensi === 'pulang' || jenisAbsensi.includes('pulang')) {
+                        groupedData[key].jamPulang = waktuRaw;
+                        groupedData[key].keteranganPulang = ket;
+                        groupedData[key].fotoPulang = foto;
+                        groupedData[key].gpsPulang = gpsText;
+                    }
+                });
+
+                globalAbsensiData = Object.values(groupedData);
+                globalAbsensiData.sort((a, b) => a.nama.localeCompare(b.nama));
+                
+                if (globalAbsensiData.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-slate-400 font-medium">Belum ada absen hari ini.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = "";
+
+                globalAbsensiData.forEach((item) => {
+                    let statusLower = (item.statusKehadiran || 'hadir').toLowerCase();
+                    let isSakitIzin = statusLower.includes('sakit') || statusLower.includes('izin');
+
+                    let badgeStatusHtml = '';
+                    if (statusLower.includes('sakit')) {
+                        badgeStatusHtml = `<span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300 inline-flex items-center gap-1"><i class="fas fa-bed-pulse"></i> Sakit</span>`;
+                    } else if (statusLower.includes('izin')) {
+                        badgeStatusHtml = `<span class="px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800 border border-blue-300 inline-flex items-center gap-1"><i class="fas fa-envelope-open-text"></i> Izin</span>`;
+                    } else {
+                        badgeStatusHtml = `<span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 inline-flex items-center gap-1"><i class="fas fa-check-circle"></i> Hadir</span>`;
+                    }
+
+                    let fotoMasukCell = item.fotoMasuk ? `<img src="${item.fotoMasuk}" class="w-12 h-12 object-cover rounded-xl cursor-pointer hover:opacity-80 shadow border border-slate-300" onclick="openImageModal('${item.fotoMasuk}')">` : `<span class="text-xs text-slate-400 italic">-</span>`;
+                    let fotoPulangCell = item.fotoPulang ? `<img src="${item.fotoPulang}" class="w-12 h-12 object-cover rounded-xl cursor-pointer hover:opacity-80 shadow border border-slate-300" onclick="openImageModal('${item.fotoPulang}')">` : `<span class="text-xs text-slate-400 italic">-</span>`;
+
+                    let jamInfoCell = '';
+                    let gpsCell = '';
+                    let ketCell = '';
+
+                    if (isSakitIzin) {
+                        // SAKIT / IZIN: tetap tampilkan kotak keterangan
+                        jamInfoCell = `<span class="text-xs text-slate-500 font-semibold italic">Pengajuan ${item.statusKehadiran}</span>`;
+                        
+                        gpsCell = `<div class="text-[11px] text-slate-700 font-mono py-1">${item.gpsMasuk}`;
+                        if(item.gpsMasuk.includes(',')) gpsCell += ` <br><a href="https://www.google.com/maps?q=${item.gpsMasuk}" target="_blank" class="text-teal-700 hover:underline font-bold"><i class="fas fa-map-marker-alt"></i> Peta</a>`;
+                        gpsCell += `</div>`;
+
+                        let labelStatus = item.statusKehadiran.toUpperCase();
+                        ketCell = `
+                            <div class="space-y-2 py-1 min-w-[200px]">
+                                <div class="bg-amber-50 border border-amber-200 p-2.5 rounded-xl shadow-sm">
+                                    <p class="text-[10px] font-black text-amber-900 uppercase tracking-wider mb-0.5">KETERANGAN ${labelStatus}:</p>
+                                    <p class="text-xs text-slate-800 font-medium">${item.keteranganMasuk}</p>
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        // HADIR NORMAL: tidak isi deskripsi rencana/laporan di absensi
+                        let badgeMasuk = item.jamMasuk !== '-' ? `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 inline-flex items-center gap-1"><i class="fas fa-sign-in-alt"></i> ${item.jamMasuk}</span>` : `<span class="text-slate-400 text-xs">-</span>`;
+                        let badgePulang = item.jamPulang !== 'Belum Pulang' ? 
+                            `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-100 text-indigo-800 border border-indigo-200 inline-flex items-center gap-1"><i class="fas fa-sign-out-alt"></i> ${item.jamPulang}</span>` : 
+                            `<span class="text-amber-800 text-xs font-semibold bg-amber-100 px-2.5 py-1 rounded-lg border border-amber-300 whitespace-nowrap inline-block">Belum Pulang</span>`;
+
+                        jamInfoCell = `<div class="space-y-1.5 py-1"><div><span class="text-[11px] text-slate-600 font-bold">Masuk:</span> ${badgeMasuk}</div><div><span class="text-[11px] text-slate-600 font-bold">Pulang:</span> ${badgePulang}</div></div>`;
+
+                        gpsCell = `<div class="text-[11px] text-slate-700 font-mono space-y-1 py-1"><div><span class="font-bold text-slate-700">Masuk:</span> ${item.gpsMasuk}`;
+                        if(item.gpsMasuk.includes(',')) gpsCell += ` <a href="https://www.google.com/maps?q=${item.gpsMasuk}" target="_blank" class="text-teal-700 hover:underline font-bold"><i class="fas fa-map-marker-alt"></i> Peta</a>`;
+                        gpsCell += `</div>`;
+                        if(item.gpsPulang !== '-') {
+                            gpsCell += `<div><span class="font-bold text-slate-700">Pulang:</span> ${item.gpsPulang}`;
+                            if(item.gpsPulang.includes(',')) gpsCell += ` <a href="https://www.google.com/maps?q=${item.gpsPulang}" target="_blank" class="text-teal-700 hover:underline font-bold"><i class="fas fa-map-marker-alt"></i> Peta</a>`;
+                            gpsCell += `</div>`;
+                        }
+                        gpsCell += `</div>`;
+
+                        ketCell = `<span class="text-xs text-slate-400 italic">-</span>`;
+                    }
+
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-slate-100 transition border-b border-slate-200 last:border-0">
+                            <td class="p-4 align-middle">${fotoMasukCell}</td>
+                            <td class="p-4 align-middle">${fotoPulangCell}</td>
+                            <td class="p-4 align-middle font-bold text-slate-900">${item.nama}</td>
+                            <td class="p-4 align-middle text-xs font-semibold text-slate-700">${item.tanggal}</td>
+                            <td class="p-4 align-middle">${badgeStatusHtml}</td>
+                            <td class="p-4 align-middle text-xs">${jamInfoCell}</td>
+                            <td class="p-4 align-middle">${gpsCell}</td>
+                            <td class="p-4 align-middle text-slate-800 text-xs leading-relaxed">${ketCell}</td>
+                        </tr>
+                    `;
+                });
+
+            }, (error) => {
+                console.error("Error Real-time:", error);
+                tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-red-500 font-medium">Gagal memuat data: ${error.message}</td></tr>`;
+            });
+        }
+
+        function shareReport() {
+            if (globalAbsensiData.length === 0) return showNotification("Informasi", "Tidak ada data absensi untuk dibagikan!");
+            document.getElementById('shareModal').classList.remove('hidden');
+        }
+
+        function closeShareModal() { document.getElementById('shareModal').classList.add('hidden'); }
+
+        function generateReportText() {
+            let textSummary = `🏢 *CV ALAM RAYA*\n📄 *REKAPITULASI HARIAN ABSENSI KARYAWAN*\n📅 Tanggal: ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}\n----------------------------------------\n\n`;
+            globalAbsensiData.forEach((item, index) => {
+                let isSakitIzin = (item.statusKehadiran || '').toLowerCase().includes('sakit') || (item.statusKehadiran || '').toLowerCase().includes('izin');
+                textSummary += `*${index + 1}. ${item.nama}*\n`;
+                textSummary += `   📌 *Status:* ${item.statusKehadiran}\n`;
+                if (isSakitIzin) {
+                    textSummary += `   📝 *Keterangan:* ${item.keteranganMasuk}\n`;
+                } else {
+                    textSummary += `   🕒 *Jam:* Masuk ${item.jamMasuk} | Pulang ${item.jamPulang}\n`;
+                }
+                textSummary += `\n`;
+            });
+            textSummary += `----------------------------------------\n_Dokumen Resmi Panel Admin CV Alam Raya_`;
+            return textSummary;
+        }
+
+        function copyReportText() {
+            navigator.clipboard.writeText(generateReportText());
+            closeShareModal();
+            showNotification("Sukses", "✅ Ringkasan teks absensi berhasil disalin ke clipboard!");
+        }
+
+        function sendToWhatsApp() {
+            window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(generateReportText())}`, '_blank');
+            closeShareModal();
+        }
+
+        function exportToExcel() {
+            if (globalAbsensiData.length === 0) return showNotification("Informasi", "Tidak ada data hari ini!");
+            
+            let excelRows = globalAbsensiData.map(d => {
+                let isSakitIzin = (d.statusKehadiran || '').toLowerCase().includes('sakit') || (d.statusKehadiran || '').toLowerCase().includes('izin');
+                return {
+                    "Nama Karyawan": d.nama,
+                    "Tanggal": d.tanggal,
+                    "Status": d.statusKehadiran,
+                    "Jam Kerja": isSakitIzin ? '-' : `Masuk: ${d.jamMasuk} | Pulang: ${d.jamPulang}`,
+                    "Lokasi GPS": isSakitIzin ? d.gpsMasuk : `Masuk: ${d.gpsMasuk} | Pulang: ${d.gpsPulang}`,
+                    "Keterangan": isSakitIzin ? d.keteranganMasuk : '-'
+                };
+            });
+
+            const worksheet = XLSX.utils.json_to_sheet(excelRows);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Rekap Harian Absensi");
+            XLSX.writeFile(workbook, "Rekap_Absensi_CV_Alam_Raya.xlsx");
+        }
+
+        function exportToWord() {
+            if (globalAbsensiData.length === 0) return showNotification("Informasi", "Tidak ada data hari ini!");
+            
+            let htmlContent = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+            <head><title>Laporan Absensi CV Alam Raya</title>
+            <style>
+                body { font-family: 'Segoe UI', Arial, sans-serif; color: #1e293b; padding: 20px; }
+                .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #0f172a; padding-bottom: 15px; }
+                .header h2 { margin: 0; color: #0f172a; font-size: 20px; text-transform: uppercase; letter-spacing: 1px; }
+                .header p { margin: 5px 0 0 0; color: #64748b; font-size: 12px; }
+                table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 11px; }
+                th, td { border: 1px solid #94a3b8; padding: 10px 12px; text-align: left; vertical-align: top; }
+                th { background-color: #0f172a; color: #ffffff; text-transform: uppercase; font-size: 10px; letter-spacing: 0.5px; }
+                tr:nth-child(even) { background-color: #f8fafc; }
+            </style>
+              <meta name="theme-color" content="#ffffff" />
+</head>
+            <body>
+            <div class="header">
+                <h2>CV ALAM RAYA</h2>
+                <p>Laporan Rekapitulasi Harian Absensi Karyawan &mdash; Tanggal: ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 20%;">Nama Karyawan</th>
+                        <th style="width: 12%;">Tanggal</th>
+                        <th style="width: 12%;">Status</th>
+                        <th style="width: 18%;">Jam Kerja</th>
+                        <th style="width: 18%;">Lokasi GPS</th>
+                        <th style="width: 20%;">Keterangan</th>
+                    </tr>
+                </thead>
+                <tbody>`;
+            
+            globalAbsensiData.forEach(d => {
+                let isSakitIzin = (d.statusKehadiran || '').toLowerCase().includes('sakit') || (d.statusKehadiran || '').toLowerCase().includes('izin');
+                let jamInfo = isSakitIzin ? `-` : `Masuk: ${d.jamMasuk}<br>Pulang: ${d.jamPulang}`;
+                let gpsInfo = isSakitIzin ? d.gpsMasuk : `Masuk: ${d.gpsMasuk}<br>Pulang: ${d.gpsPulang}`;
+                let ketInfo = isSakitIzin ? d.keteranganMasuk : `-`;
+                
+                htmlContent += `
+                    <tr>
+                        <td><b>${d.nama}</b></td>
+                        <td>${d.tanggal}</td>
+                        <td><b>${d.statusKehadiran}</b></td>
+                        <td>${jamInfo}</td>
+                        <td style="font-family: monospace; font-size: 10px;">${gpsInfo}</td>
+                        <td>${ketInfo}</td>
+                    </tr>`;
+            });
+
+            htmlContent += `</tbody></table></body></html>`;
+
+            const blob = new Blob(['\ufeff' + htmlContent], { type: 'application/msword'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); 
+            a.href = url; 
+            a.download = 'Laporan_Absensi_CV_Alam_Raya.doc';
+            document.body.appendChild(a); 
+            a.click(); 
+            document.body.removeChild(a);
+        }
+    </script>
+
+    <script>
+    (function(){
+        var b = document.body;
+        function apply(h){ b.classList.toggle('sidebar-hidden', h); }
+        var saved = null;
+        try { saved = localStorage.getItem('sidebarHidden'); } catch(e) {}
+        apply(saved === null ? window.innerWidth < 1024 : saved === '1');
+        window.toggleSidebar = function(){
+            var h = !b.classList.contains('sidebar-hidden');
+            apply(h);
+            try { localStorage.setItem('sidebarHidden', h ? '1' : '0'); } catch(e) {}
+        };
+    })();
+    </script>
+
+    <script>
+    (function(){
+        var ADMIN_UIDS = ['ov9QwV9IXOZ2CU43yvs2nxteEDg2'];
+        document.body.style.visibility = 'hidden';
+        firebase.auth().onAuthStateChanged(function(u){
+            if (!u) return;
+            if (ADMIN_UIDS.indexOf(u.uid) === -1) {
+                firebase.auth().signOut().then(function(){ window.location.href = 'login.html'; });
+            } else {
+                document.body.style.visibility = 'visible';
+            }
+        });
+    })();
+    </script>
+</body>
+</html>
+

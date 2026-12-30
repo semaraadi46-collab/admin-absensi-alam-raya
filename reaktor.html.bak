@@ -1,0 +1,236 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/png" href="/images/icon-192.png">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitoring Reaktor - CV Alam Raya</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Firebase SDK Compat -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    <style>
+        /* LATAR BELAKANG LEBIH KONTRAS */
+        body {
+            background-color: #E6EDF4;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(13, 148, 136, 0.08) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(15, 23, 42, 0.08) 0px, transparent 50%);
+            background-attachment: fixed;
+        }
+        .card-3d {
+            background: #ffffff;
+            border: 1px solid #94a3b8;
+            box-shadow: 0 10px 25px -3px rgba(15, 23, 42, 0.15), 
+                        0 4px 6px -4px rgba(15, 23, 42, 0.1);
+            transition: all 0.3s ease;
+        }
+        .card-3d:hover {
+            box-shadow: 0 20px 35px -5px rgba(15, 23, 42, 0.2), 
+                        0 6px 8px -4px rgba(15, 23, 42, 0.12);
+        }
+        .btn-3d {
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.4);
+        }
+        .btn-3d:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.3),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.5);
+        }
+        .btn-3d:active {
+            transform: translateY(0px);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+        .nav-item.active {
+            background-color: #4C9A2A;
+            color: #ffffff;
+            border-left: 4px solid #A7E08A;
+        }
+    
+        aside { transition: transform .25s ease; }
+        .ml-64 { transition: margin-left .25s ease; }
+        body.sidebar-hidden aside { transform: translateX(-100%); }
+        body.sidebar-hidden .ml-64 { margin-left: 0 !important; }
+    </style>
+  <meta name="theme-color" content="#ffffff" />
+</head>
+<body class="min-h-screen font-sans text-slate-800 flex antialiased relative overflow-x-hidden" onload="initClock()">
+
+    <!-- SIDEBAR -->
+    <aside class="w-64 bg-[#1E3A5F] border-r border-[#2B4C7A] text-slate-300 flex flex-col fixed inset-y-0 z-20 shadow-2xl">
+        <div class="p-6 border-b border-[#2B4C7A] flex flex-col items-center text-center space-y-3">
+            <div class="w-16 h-16 bg-white rounded-2xl p-2 shadow-xl flex items-center justify-center border border-slate-700">
+                <img src="images/logo.png" alt="Logo CV Alam Raya" class="w-full h-full object-contain">
+            </div>
+            <div>
+                <h1 class="text-sm font-black text-white tracking-tight">Alam Raya</h1>
+                <p class="text-[10px] text-slate-400 font-medium tracking-wider uppercase mt-0.5">Panel Admin Control</p>
+            </div>
+        </div>
+        <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto text-xs font-semibold">
+            <a href="index.html" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-[#2B4C7A] hover:text-white transition"><i class="fas fa-chart-pie w-4 text-center"></i> Dashboard Overview</a>
+            <a href="absensi.html" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-[#2B4C7A] hover:text-white transition"><i class="fas fa-user-check w-4 text-center"></i> Absensi Karyawan</a>
+            <a href="tugas.html" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-[#2B4C7A] hover:text-white transition"><i class="fas fa-tasks w-4 text-center"></i> Manajemen Tugas</a>
+            <a href="pelanggan.html" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-[#2B4C7A] hover:text-white transition"><i class="fas fa-users w-4 text-center"></i> Data Pelanggan</a>
+            <a href="reaktor.html" class="nav-item active flex items-center gap-3 px-4 py-3 rounded-xl transition"><i class="fas fa-atom w-4 text-center"></i> Monitoring Reaktor</a>
+            <a href="maintenance.html" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-[#2B4C7A] hover:text-white transition"><i class="fas fa-clipboard-check w-4 text-center"></i> Laporan Maintenance</a>
+            <a href="laporan.html" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-[#2B4C7A] hover:text-white transition"><i class="fas fa-file-alt w-4 text-center"></i> Rekapitulasi Laporan</a>
+        </nav>
+    </aside>
+
+    <!-- KONTEN UTAMA -->
+    <div class="flex-1 ml-64 min-h-screen flex flex-col relative z-10">
+        
+        <!-- HEADER ATAS -->
+        <header class="bg-white/95 backdrop-blur-md border-b border-slate-300 px-8 py-4 flex flex-col md:flex-row justify-between items-center gap-4 sticky top-0 z-30 shadow-md">
+            
+            <div class="flex flex-col lg:flex-row lg:items-center gap-4 w-full md:w-auto">
+                <button id="sidebarToggle" type="button" onclick="toggleSidebar()" title="Buka / Tutup Menu" class="w-10 h-10 shrink-0 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 flex items-center justify-center transition"><i class="fas fa-bars"></i></button>
+                <div>
+                    <h2 class="text-base font-extrabold tracking-tight text-slate-900">Monitoring Parameter Reaktor</h2>
+                    <p class="text-xs text-slate-500 font-medium">Sensor IoT & Status Operasional Mesin</p>
+                </div>
+
+                <!-- WIDGET JAM & TANGGAL DIGITAL -->
+                <div class="hidden sm:flex items-center gap-2.5 bg-slate-100 border border-slate-300 px-3 py-1.5 rounded-xl shadow-inner">
+                    <div class="w-6 h-6 rounded-lg bg-teal-600 text-white flex items-center justify-center shadow-sm">
+                        <i class="fas fa-clock text-[9px]"></i>
+                    </div>
+                    <div class="text-left">
+                        <div id="liveClock" class="text-[11px] font-black text-slate-900 tracking-wider font-mono">00:00:00 WITA</div>
+                        <div id="liveDate" class="text-[9px] text-slate-500 font-semibold uppercase">Memuat tanggal...</div>
+                    </div>
+                </div>
+                <button type="button" id="reloadBtn" onclick="this.querySelector('i').classList.add('fa-spin'); location.reload();" title="Muat ulang halaman untuk mendapat versi terbaru" class="h-10 px-3.5 shrink-0 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 text-xs font-bold flex items-center gap-2 transition"><i class="fas fa-sync-alt"></i> Muat Ulang</button>
+            </div>
+
+            <!-- TOMBOL KELUAR -->
+            <button onclick="openLogoutModal()" class="bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-700 hover:to-rose-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl btn-3d shadow-md flex items-center gap-2 shrink-0">
+                <i class="fas fa-sign-out-alt"></i> Keluar
+            </button>
+        </header>
+
+        <main class="flex-1 p-6 md:p-8 max-w-7xl w-full mx-auto space-y-6">
+
+            <!-- KONTROL STATUS REAKTOR -->
+            <div class="card-3d rounded-3xl shadow-xl p-6 space-y-4 border border-slate-300 bg-white">
+                <div class="flex justify-between items-center border-b border-slate-200 pb-4 bg-slate-100/70 -mx-6 -mt-6 p-6 rounded-t-3xl">
+                    <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-widest flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-teal-600"></span> Status Unit Reaktor Aktif
+                    </h3>
+                    <span class="bg-slate-200 text-slate-700 text-xs font-bold px-3 py-1 rounded-xl border border-slate-300 flex items-center gap-1.5 shadow-sm">
+                        <i class="fas fa-circle text-[8px] text-slate-500"></i> Offline / Menunggu Alat
+                    </span>
+                </div>
+
+                <div class="overflow-x-auto bg-white rounded-2xl border border-slate-200 m-2">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-slate-200 text-slate-800 border-b border-slate-300 uppercase text-[11px] font-bold">
+                                <th class="p-4">ID Unit</th>
+                                <th class="p-4">Suhu (Â°C)</th>
+                                <th class="p-4">Tekanan (Bar)</th>
+                                <th class="p-4">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reaktorTableBody" class="divide-y divide-slate-200 bg-white">
+                            <tr>
+                                <td colspan="4" class="p-12 text-center text-slate-500 font-medium">
+                                    <i class="fas fa-tools text-2xl mb-2 text-slate-400 block"></i>
+                                    Belum ada perangkat IoT reaktor yang terhubung. Data akan tampil otomatis saat alat diaktifkan.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- MODAL KONFIRMASI KELUAR -->
+    <div id="logoutModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm hidden p-4">
+        <div class="card-3d border border-slate-300 rounded-3xl p-6 max-w-md w-full text-center shadow-2xl space-y-4">
+            <div class="w-16 h-16 bg-white rounded-2xl p-2 mx-auto shadow-lg flex items-center justify-center border border-slate-300">
+                <img src="images/logo.png" alt="Logo CV Alam Raya" class="w-full h-full object-contain">
+            </div>
+            <div class="space-y-1">
+                <h4 class="text-sm font-bold text-slate-900 uppercase tracking-widest">KONFIRMASI KELUAR</h4>
+                <p class="text-xs text-slate-600 leading-relaxed px-2">Apakah Anda yakin ingin keluar dari Dashboard Admin CV Alam Raya?</p>
+            </div>
+            <div class="grid grid-cols-2 gap-3 pt-2">
+                <button onclick="closeLogoutModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold py-3 rounded-xl transition shadow">Batal</button>
+                <button onclick="executeLogout()" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold py-3 rounded-xl transition shadow btn-3d">Ya, Keluar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = { apiKey: "AIzaSyBpyTKH-_nw1cJx7gcurtCJ0KYc9FSMFxE", authDomain: "absensi-alam-raya-app.firebaseapp.com", projectId: "absensi-alam-raya-app", storageBucket: "absensi-alam-raya-app.firebasestorage.app", messagingSenderId: "392216559030", appId: "1:392216559030:web:6a085971e0b56783601517" };
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+
+        auth.onAuthStateChanged(user => { 
+            if (!user) window.location.href = 'login.html';
+        });
+
+        function initClock() {
+            updateClock();
+            setInterval(updateClock, 1000);
+        }
+
+        function updateClock() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            
+            document.getElementById('liveClock').innerText = `${hours}:${minutes}:${seconds} WITA`;
+
+            const options = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' };
+            document.getElementById('liveDate').innerText = now.toLocaleDateString('id-ID', options);
+        }
+
+        function openLogoutModal() { document.getElementById('logoutModal').classList.remove('hidden'); }
+        function closeLogoutModal() { document.getElementById('logoutModal').classList.add('hidden'); }
+        function executeLogout() { auth.signOut().then(() => { window.location.href = 'login.html'; }); }
+    </script>
+
+    <script>
+    (function(){
+        var b = document.body;
+        function apply(h){ b.classList.toggle('sidebar-hidden', h); }
+        var saved = null;
+        try { saved = localStorage.getItem('sidebarHidden'); } catch(e) {}
+        apply(saved === null ? window.innerWidth < 1024 : saved === '1');
+        window.toggleSidebar = function(){
+            var h = !b.classList.contains('sidebar-hidden');
+            apply(h);
+            try { localStorage.setItem('sidebarHidden', h ? '1' : '0'); } catch(e) {}
+        };
+    })();
+    </script>
+
+    <script>
+    (function(){
+        var ADMIN_UIDS = ['ov9QwV9IXOZ2CU43yvs2nxteEDg2'];
+        document.body.style.visibility = 'hidden';
+        firebase.auth().onAuthStateChanged(function(u){
+            if (!u) return;
+            if (ADMIN_UIDS.indexOf(u.uid) === -1) {
+                firebase.auth().signOut().then(function(){ window.location.href = 'login.html'; });
+            } else {
+                document.body.style.visibility = 'visible';
+            }
+        });
+    })();
+    </script>
+</body>
+</html>
